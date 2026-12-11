@@ -3,6 +3,7 @@
 check:
 	go vet ./...
 	go test ./...
+	node --test web/test/*.test.js
 
 run:
 	go run ./cmd/scrumjam

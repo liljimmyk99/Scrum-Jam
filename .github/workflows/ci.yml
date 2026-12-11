@@ -23,6 +23,16 @@ jobs:
           check-latest: true
       - run: go vet ./...
       - run: go test ./...
+  web:
+    name: Web (node tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - run: node --test web/test/*.test.js
   security:
     name: Security (govulncheck)
     runs-on: ubuntu-latest
