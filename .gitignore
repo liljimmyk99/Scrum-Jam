@@ -1,0 +1,12 @@
+.env
+.env.*
+!.env.example
+secrets/
+.DS_Store
+*.crt
+*.key
+*.pem
+# Built binaries and local scratch
+/bin/
+.local/
+.claude/worktrees/
