@@ -78,5 +78,5 @@ func (s *Server) Handler() http.Handler {
 		}
 		files.ServeHTTP(w, r)
 	})
-	return mux
+	return secure(mux)
 }
