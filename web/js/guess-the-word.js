@@ -1,5 +1,6 @@
 // Guess the Word page: wires the DOM to the pure logic in gtw-state.js.
 import { endingHeadline, shareText } from "./gtw-share.js";
+import { getStorage, loadGame, saveGame } from "./gtw-storage.js";
 import { fetchInfo, fetchToday, postGuess, ApiError } from "./gtw-api.js";
 import {
   MAX_ATTEMPTS,
@@ -24,6 +25,7 @@ const statusEl = $("status");
 
 const KEY_ROWS = ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"];
 
+const storage = getStorage();
 let game = null;
 let current = "";
 let busy = false;
@@ -211,6 +213,7 @@ async function pressEnter() {
     current = "";
     announce(describeRow(game.rows.length - 1, game.rows[game.rows.length - 1]));
     if (isOver(game)) stopTimer();
+    saveGame(storage, game);
     onGameChanged();
   } catch (err) {
     // The row stays editable.
@@ -330,13 +333,20 @@ async function init() {
   try {
     const date = await fetchToday();
     await fetchInfo(date); // confirms a puzzle exists for today
-    game = newGame(date);
+    game = loadGame(storage, date) || newGame(date);
   } catch (err) {
     game = newGame("");
     showError(errorMessage(err instanceof ApiError ? err.code : "network"));
     return;
   }
   render();
+  if (game.rows.length > 0) {
+    announce(
+      isOver(game)
+        ? `${endingHeadline(game)}. You already played today.`
+        : `Restored ${game.rows.length} earlier guess${game.rows.length === 1 ? "" : "es"}.`,
+    );
+  }
 }
 
 init();
