@@ -23,7 +23,7 @@ func main() {
 		os.Exit(1)
 	}
 
-	srv := server.New(cfg)
+	srv := server.New(cfg, server.WithPuzzles(os.DirFS(cfg.PuzzlesDir)))
 	httpSrv := &http.Server{
 		Addr:              ":" + cfg.Port,
 		Handler:           srv.Handler(),

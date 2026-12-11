@@ -9,14 +9,14 @@ func TestDefaults(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c.Port != "8080" || c.Location.String() != "America/New_York" {
+	if c.Port != "8080" || c.Location.String() != "America/New_York" || c.PuzzlesDir != "puzzles" {
 		t.Fatalf("got %+v", c)
 	}
 }
 
 func TestOverrides(t *testing.T) {
-	c, err := FromEnv(env(map[string]string{"PORT": "9000", "TZ": "Asia/Tokyo"}))
-	if err != nil || c.Port != "9000" || c.Location.String() != "Asia/Tokyo" {
+	c, err := FromEnv(env(map[string]string{"PORT": "9000", "TZ": "Asia/Tokyo", "PUZZLES_DIR": "/srv/puzzles"}))
+	if err != nil || c.Port != "9000" || c.Location.String() != "Asia/Tokyo" || c.PuzzlesDir != "/srv/puzzles" {
 		t.Fatalf("got %+v, %v", c, err)
 	}
 }

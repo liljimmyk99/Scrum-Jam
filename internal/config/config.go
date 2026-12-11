@@ -11,6 +11,9 @@ import (
 type Config struct {
 	Port     string         // PORT, default 8080
 	Location *time.Location // TZ, the zone that decides "today's puzzle"; default America/New_York
+	// PuzzlesDir is PUZZLES_DIR, the directory holding <game>/YYYY-MM-DD.json
+	// puzzle files; default "puzzles". (M2 may embed the files instead.)
+	PuzzlesDir string
 }
 
 // FromEnv builds a Config from getenv (os.Getenv in production).
@@ -30,5 +33,9 @@ func FromEnv(getenv func(string) string) (Config, error) {
 	if err != nil {
 		return Config{}, fmt.Errorf("TZ is not a known time zone")
 	}
-	return Config{Port: port, Location: loc}, nil
+	dir := getenv("PUZZLES_DIR")
+	if dir == "" {
+		dir = "puzzles"
+	}
+	return Config{Port: port, Location: loc, PuzzlesDir: dir}, nil
 }
