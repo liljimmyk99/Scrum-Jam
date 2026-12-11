@@ -9,11 +9,21 @@ Every measure, where it lives, and what is planned. A change that adds, removes 
 | Server timeouts: header 5 s, read 10 s, write 15 s, idle 2 min; header size cap | `cmd/scrumjam/main.go` | review |
 | Logs are JSON, event types and ids only, never user content | `cmd/scrumjam/main.go` | review |
 | `govulncheck` fails CI on reachable vulnerabilities; Dependabot weekly for Go and Actions | `.github/workflows/ci.yml`, `.github/dependabot.yml` | CI |
+| Request body cap (1 KiB, `http.MaxBytesReader`, 413), JSON content type required (415), unknown fields and trailing data rejected | `internal/server/guesstheword.go` | `internal/server/guesstheword_test.go` |
+| Per-IP token bucket on the game APIs (30 requests/minute, burst 10, 429 with `Retry-After`); idle buckets evicted. Client IP is the host of `RemoteAddr` only, `X-Forwarded-For` is ignored | `internal/ratelimit`, `internal/server/guesstheword.go` | `internal/ratelimit/ratelimit_test.go`, `guesstheword_test.go` |
+| Dates validated with `puzzles.ValidDate`, paths built only by the loader; future dates are 404 so tomorrow's answer cannot be probed | `internal/server/guesstheword.go`, `internal/puzzles` | `guesstheword_test.go` |
+| Guess input validated (five letters A-Z, in the word list); JSON errors carry a code only, no internals, no guess content logged | `internal/games/guesstheword`, `internal/server/guesstheword.go` | `score_test.go`, `guesstheword_test.go` |
+| The answer is sent only when the guess solves the puzzle or the client reports the final attempt | `internal/server/guesstheword.go` | `guesstheword_test.go` |
 
 ## Planned (M1)
 
-- Content-Security-Policy and other security headers; body size limits on every handler; per-IP rate limit (issues #6, #10).
+- Content-Security-Policy and other security headers (issue #10).
+
+## Revisit in M2
+
+- Rate limiting keys on the TCP peer address. Behind the tunnel/reverse proxy planned for the Mac mini deployment every request will appear to come from the proxy, so the limit would apply to everyone at once. Decide then which forwarded header to trust, and only from the proxy's address.
 
 ## Accepted risks
 
-None.
+- **Client-supplied attempt number.** The server is stateless in M1, so the client reports `attempt` (1-6) and the answer is revealed on attempt 6 or when solved. A client can lie and read the answer after one guess. Acceptable for a casual team game; fixing it needs server-side sessions.
+- **Unauthenticated daily-answer probing.** Anyone who can reach the server can submit guesses for today's (or any past) puzzle and, within the rate limit, narrow down the answer or brute-force it, since there are no accounts. Mitigated by the per-IP rate limit and future dates being 404; not eliminated.
