@@ -53,7 +53,20 @@
 
       <div class="gtw-board" id="board" role="grid" aria-label="Guess board"></div>
 
-      <div class="gtw-ending" id="ending" hidden></div>
+      <section class="card stack gtw-ending" id="ending" aria-labelledby="ending-title" hidden>
+        <h2 id="ending-title" tabindex="-1"></h2>
+        <div class="row">
+          <button class="btn btn-primary" type="button" id="copy-result">Copy result</button>
+          <span class="gtw-copied" id="copied" role="status"></span>
+        </div>
+        <div class="row">
+          <a class="btn" href="/">Play another</a>
+          <button class="btn btn-accent" type="button" id="spin-new" disabled aria-describedby="spin-note">
+            Spin for a new game
+          </button>
+        </div>
+        <p class="text-muted" id="spin-note">The wheel is coming soon.</p>
+      </section>
 
       <div class="gtw-keyboard" id="keyboard" aria-label="Keyboard"></div>
     </main>

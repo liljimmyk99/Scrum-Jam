@@ -132,6 +132,16 @@
   background: var(--color-on-accent);
 }
 
+/* Ending panel */
+.gtw-ending h2:focus {
+  outline: none;
+}
+
+.gtw-copied {
+  color: var(--color-green);
+  font-weight: 600;
+}
+
 /* Keyboard */
 .gtw-keyboard {
   display: grid;
