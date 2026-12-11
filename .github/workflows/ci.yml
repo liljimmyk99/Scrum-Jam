@@ -20,6 +20,7 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
+          check-latest: true
       - run: go vet ./...
       - run: go test ./...
   security:
@@ -31,5 +32,6 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
+          check-latest: true
       # Fails only on vulnerabilities our code actually reaches.
       - run: go run golang.org/x/vuln/cmd/govulncheck@v1.9.0 ./...
