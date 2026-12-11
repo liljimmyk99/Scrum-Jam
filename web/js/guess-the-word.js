@@ -1,4 +1,5 @@
 // Guess the Word page: wires the DOM to the pure logic in gtw-state.js.
+import { endingHeadline, shareText } from "./gtw-share.js";
 import { fetchInfo, fetchToday, postGuess, ApiError } from "./gtw-api.js";
 import {
   MAX_ATTEMPTS,
@@ -116,6 +117,7 @@ function render() {
   for (const letter of Object.keys(keyEls)) {
     if (letter.length === 1) setState(keyEls[letter], best[letter] || null);
   }
+  renderEnding();
   const lock = over || !game.date;
   for (const el of Object.values(keyEls)) el.disabled = lock;
 }
@@ -126,6 +128,50 @@ function showError(msg) {
 
 function announce(msg) {
   statusEl.textContent = msg;
+}
+
+/* ---------- ending ---------- */
+
+const endingEl = $("ending");
+const copiedEl = $("copied");
+let copiedTimer = null;
+
+function renderEnding() {
+  const over = isOver(game);
+  endingEl.hidden = !over;
+  if (over) $("ending-title").textContent = endingHeadline(game);
+}
+
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    // Fall back below (insecure context, permission denied, old browser).
+  }
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  ta.setAttribute("readonly", "");
+  ta.className = "gtw-sr";
+  document.body.appendChild(ta);
+  ta.select();
+  let ok = false;
+  try {
+    ok = document.execCommand("copy");
+  } catch {
+    ok = false;
+  }
+  ta.remove();
+  return ok;
+}
+
+async function onCopy() {
+  const ok = await copyText(shareText(game));
+  copiedEl.textContent = ok ? "Copied" : "Could not copy. Select the text manually.";
+  clearTimeout(copiedTimer);
+  copiedTimer = setTimeout(() => {
+    copiedEl.textContent = "";
+  }, 3000);
 }
 
 /* ---------- input ---------- */
@@ -177,8 +223,11 @@ async function pressEnter() {
 
 // Hook for later features (ending panel, saving). Called after a scored guess.
 function onGameChanged() {
-  if (game.status === "won") announce(`Solved in ${game.rows.length} of ${MAX_ATTEMPTS}.`);
-  else if (game.status === "lost") announce("Out of tries.");
+  if (isOver(game)) {
+    announce(endingHeadline(game) + ".");
+    renderEnding();
+    $("ending-title").focus();
+  }
 }
 
 function handleKey(value) {
@@ -268,6 +317,7 @@ async function init() {
   buildKeyboard();
   helpToggle.addEventListener("click", () => setHelp(helpEl.hidden));
   $("help-close").addEventListener("click", closeHelp);
+  $("copy-result").addEventListener("click", onCopy);
   timerToggle.addEventListener("click", () => setTimerVisible(!timerOn));
   keyboardEl.addEventListener("click", (e) => {
     const b = e.target instanceof Element ? e.target.closest("button[data-key]") : null;
