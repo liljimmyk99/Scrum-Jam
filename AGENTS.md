@@ -18,7 +18,8 @@ internal/puzzles/    daily puzzle file loader
 internal/games/<g>/  per-game rules (scoring etc.)
 puzzles/<game>/      one JSON file per day: YYYY-MM-DD.json
 tools/               generators (tools/genpuzzles)
-web/                 embedded front end: index.html, css/theme.css, js/
+web/                 embedded front end: *.html, css/, js/ (ES modules; pure logic in gtw-*.js)
+web/test/            node --test unit tests for the pure JS modules (not embedded)
 docs/                security notes
 ```
 
@@ -31,6 +32,7 @@ Go standard library `net/http` only (no framework); static files from `embed.FS`
 - Prefer small, reviewable changes. Run `make check` before finishing.
 - Only build what an open issue asks for; propose scope changes instead.
 - Colors and spacing come from CSS custom properties in `web/css/theme.css`; dark mode only.
+- Front end: no inline `<script>`, `<style>`, `style=""` or inline event handlers (a strict CSP is coming); keep logic that needs no DOM in separate modules with tests in `web/test/`.
 - User-visible text is written with `textContent`, never `innerHTML`. No third-party scripts or trackers.
 - Never build file paths from raw request input; validate dates.
 - The puzzle answer never reaches the browser until the game ends.
@@ -40,7 +42,7 @@ Go standard library `net/http` only (no framework); static files from `embed.FS`
 
 ## 5. Testing
 
-Every PR runs `go vet` and `go test` plus `govulncheck` (`.github/workflows/ci.yml`), under 2 minutes. Each milestone ends with a manual play-through before the next starts.
+Every PR runs `go vet`, `go test` and `node --test web/test/*.test.js` plus `govulncheck` (`.github/workflows/ci.yml`), under 2 minutes. Each milestone ends with a manual play-through before the next starts.
 
 ## 6. Milestones
 

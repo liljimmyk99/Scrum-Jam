@@ -65,6 +65,7 @@ func (s *Server) Handler() http.Handler {
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		_, _ = w.Write([]byte("ok"))
 	})
+	mux.HandleFunc("/api/today", s.handleToday)
 	s.registerGuessTheWord(mux)
 	// Registered without a method so it does not conflict with the API routes,
 	// which handle their own methods (to answer in JSON).

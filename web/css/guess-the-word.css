@@ -1,0 +1,179 @@
+/* Guess the Word. Uses only variables from theme.css. */
+.gtw {
+  --gtw-tile: 68px;
+  --gtw-letter: 30px;
+  --gtw-gap: var(--space-2);
+  --gtw-dot: 10px;
+  --gtw-key-height: 52px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.gtw > * {
+  width: 100%;
+}
+
+/* Tile size scales down so 5 tiles + gaps fit the viewport. */
+@media (max-width: 26rem) {
+  .gtw {
+    --gtw-tile: calc((100vw - 2 * var(--space-4) - 4 * var(--gtw-gap)) / 5);
+    --gtw-letter: calc(var(--gtw-tile) * 0.44);
+  }
+}
+
+.gtw-header {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.gtw-back {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-min);
+  justify-self: start;
+}
+
+.gtw-title {
+  font-size: var(--text-xl);
+}
+
+.gtw-tag {
+  padding: var(--space-1) var(--space-3);
+  border: var(--border-width) solid var(--color-purple);
+  border-radius: var(--radius-pill);
+  color: var(--color-purple);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.gtw-timer {
+  color: var(--color-muted);
+}
+
+.gtw-help[hidden],
+.gtw-timer[hidden],
+.gtw-ending[hidden] {
+  display: none;
+}
+
+.gtw-help-list {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.gtw-sample {
+  min-width: var(--touch-min);
+  margin-right: var(--space-2);
+}
+
+.gtw-error {
+  min-height: var(--touch-min);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-orange);
+  font-weight: 600;
+  text-align: center;
+}
+
+.gtw-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Board */
+.gtw-board {
+  display: grid;
+  gap: var(--gtw-gap);
+  justify-content: center;
+}
+
+.gtw-row {
+  display: grid;
+  grid-template-columns: repeat(5, var(--gtw-tile));
+  gap: var(--gtw-gap);
+}
+
+.gtw-tile {
+  position: relative;
+  width: var(--gtw-tile);
+  height: var(--gtw-tile);
+  min-width: 0;
+  min-height: 0;
+  font-size: var(--gtw-letter);
+}
+
+.gtw-tile.is-filled {
+  border-color: var(--color-muted);
+}
+
+.gtw-row.is-active .gtw-tile {
+  border-style: dashed;
+}
+
+/* Colourblind safety: orange tiles and keys also carry a corner dot. */
+.gtw-tile.tile-present::after,
+.gtw-key.tile-present::after {
+  content: "";
+  position: absolute;
+  top: var(--space-1);
+  right: var(--space-1);
+  width: var(--gtw-dot);
+  height: var(--gtw-dot);
+  border-radius: var(--radius-pill);
+  background: var(--color-on-accent);
+}
+
+/* Keyboard */
+.gtw-keyboard {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: center;
+}
+
+.gtw-keys {
+  display: flex;
+  gap: var(--space-1);
+  justify-content: center;
+  width: 100%;
+}
+
+.gtw-key {
+  position: relative;
+  flex: 1 1 0;
+  max-width: 3rem;
+  min-width: var(--touch-min);
+  min-height: var(--touch-min);
+  height: var(--gtw-key-height);
+  padding: 0;
+  font-family: var(--font-mono);
+  text-transform: uppercase;
+}
+
+.gtw-key-wide {
+  flex-grow: 1.6;
+  max-width: 4.5rem;
+  font-size: var(--text-sm);
+}
+
+/* Narrow phones: 10 keys must fit, so the 44px minimum yields only to the
+   viewport via flex-shrink (keys stay at least 44px tall). */
+@media (max-width: 30rem) {
+  .gtw-key {
+    min-width: 0;
+  }
+}
+
+.gtw-key.tile-correct,
+.gtw-key.tile-present,
+.gtw-key.tile-absent {
+  border-width: var(--border-width);
+}
