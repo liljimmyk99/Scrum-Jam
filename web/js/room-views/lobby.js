@@ -55,7 +55,8 @@ export function lobbyView({ link, start }) {
   const steps = el("ol", "room-steps");
   how.node.appendChild(steps);
   const startButton = button("Start the round", "btn btn-primary room-wide");
-  startButton.addEventListener("click", start);
+  // The second click of a double click would be refused as out of turn.
+  startButton.addEventListener("click", (event) => event.detail > 1 || start());
   const note = el("p", "text-muted room-note");
   how.node.append(startButton, note);
   side.appendChild(how.node);

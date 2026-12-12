@@ -33,7 +33,8 @@ function scoreRow(row) {
 function hostControls({ again, pick, loadGames }) {
   const node = el("div", "stack");
   const replay = button("Play again with this room", "btn btn-primary room-wide");
-  replay.addEventListener("click", again);
+  // The second click of a double click would be refused as out of turn.
+  replay.addEventListener("click", (event) => event.detail > 1 || again());
   const toggle = button("Pick a different game", "btn room-wide");
   toggle.setAttribute("aria-expanded", "false");
   toggle.hidden = true;
