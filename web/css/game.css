@@ -190,3 +190,23 @@
     min-width: 0;
   }
 }
+
+/* A key or button showing a game state keeps that state's colors; .btn in
+   theme.css would otherwise win. */
+.btn.tile-correct {
+  background: var(--color-green);
+  border-color: var(--color-green);
+  color: var(--color-on-accent);
+}
+
+.btn.tile-present {
+  background: var(--color-orange);
+  border-color: var(--color-orange);
+  color: var(--color-on-accent);
+}
+
+.btn.tile-absent {
+  background: var(--color-absent);
+  border-color: var(--color-absent);
+  color: var(--color-text);
+}
