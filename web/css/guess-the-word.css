@@ -132,6 +132,23 @@
   background: var(--color-on-accent);
 }
 
+/* Ending panel */
+.gtw-ending h2:focus {
+  outline: none;
+}
+
+.gtw-share {
+  margin: 0;
+  white-space: pre-wrap;
+  user-select: all;
+  font-family: var(--font-mono);
+}
+
+.gtw-copied {
+  color: var(--color-green);
+  font-weight: 600;
+}
+
 /* Keyboard */
 .gtw-keyboard {
   display: grid;
