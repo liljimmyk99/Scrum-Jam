@@ -1,0 +1,55 @@
+/* Group the Words. Set colors, easiest first: blue, green, orange, purple. */
+.words {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2);
+  width: 100%;
+}
+
+.word {
+  min-height: 5rem;
+  padding: var(--space-1);
+  font-size: var(--text-lg);
+  overflow-wrap: anywhere;
+}
+
+.word[aria-pressed="true"] {
+  background: var(--color-text);
+  border-color: var(--color-text);
+  color: var(--color-on-accent);
+}
+
+@media (max-width: 30rem) {
+  .word {
+    font-size: var(--text-sm);
+  }
+}
+
+.found {
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  color: var(--color-on-accent);
+  text-align: center;
+  font-weight: 600;
+}
+
+.found-name {
+  font-size: var(--text-sm);
+  text-transform: uppercase;
+}
+
+.found-0 {
+  background: var(--color-blue);
+}
+
+.found-1 {
+  background: var(--color-green);
+}
+
+.found-2 {
+  background: var(--color-orange);
+}
+
+.found-3 {
+  background: var(--color-purple);
+}
