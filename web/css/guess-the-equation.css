@@ -1,0 +1,79 @@
+/* Guess the Equation: eight tiles a row. The frame and keyboard are in game.css. */
+.gte-intro {
+  text-align: center;
+}
+
+.gte-board {
+  display: grid;
+  gap: var(--space-2);
+  width: 100%;
+  max-width: 31rem;
+}
+
+.gte-row {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.gte-tile {
+  min-width: 0;
+  min-height: 0;
+  aspect-ratio: 1;
+  font-size: var(--text-xl);
+}
+
+.gte-tile.is-filled {
+  border-color: var(--color-muted);
+}
+
+.gte-row.is-active .gte-tile {
+  border-style: dashed;
+}
+
+.gte-kb {
+  max-width: 32rem;
+}
+
+.gte-kb .kb-key {
+  font-size: var(--text-lg);
+}
+
+.gte-kb .kb-key-wide {
+  font-size: var(--text-sm);
+}
+
+/* .btn is declared after the tile colors in theme.css, so scored keys repeat
+   them here. */
+.gte-kb .kb-key.tile-correct {
+  background: var(--color-green);
+  border-color: var(--color-green);
+  color: var(--color-on-accent);
+}
+
+.gte-kb .kb-key.tile-present {
+  background: var(--color-orange);
+  border-color: var(--color-orange);
+  color: var(--color-on-accent);
+}
+
+.gte-kb .kb-key.tile-absent {
+  background: var(--color-absent);
+  border-color: var(--color-absent);
+}
+
+.gte-answer {
+  font-family: var(--font-mono);
+  font-size: var(--text-lg);
+}
+
+@media (max-width: 30rem) {
+  .gte-board,
+  .gte-row {
+    gap: var(--space-1);
+  }
+
+  .gte-tile {
+    font-size: var(--text-lg);
+  }
+}
