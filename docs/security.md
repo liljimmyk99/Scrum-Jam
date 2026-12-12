@@ -18,7 +18,8 @@ Every measure, where it lives, and what is planned. A change that adds, removes 
 | Default 4 KiB cap on every non-GET/HEAD request body (`http.MaxBytesReader`; handlers may be stricter), 10 s per-request `http.TimeoutHandler` (under the 15 s server write timeout); static routes answer only GET/HEAD (405) | `internal/server/headers.go`, `internal/server/server.go` | `internal/server/headers_test.go` |
 | Front end has no `innerHTML`/`outerHTML`/`insertAdjacentHTML`/`document.write`/`eval`/`new Function`, no inline script, `<style>`, `style=` or `on*=` handlers, no external script or stylesheet except Google Fonts | `web/` | `TestFrontEndHasNoUnsafePatterns` in `internal/server/headers_test.go` |
 | The deployed service listens on loopback only (`HOST=127.0.0.1`), and systemd additionally drops all non-loopback IP traffic for it (`IPAddressDeny=any`, `IPAddressAllow=localhost`); `HOST` accepts only an IP address or `localhost`. Running the binary by hand without `HOST` still listens on all interfaces | `deploy/scrumjam.service`, `internal/config` | `internal/config/config_test.go` (`HOST` validation); the unit by review and `ss -ltn` after install (`docs/deploy.md`) |
-| The service is sandboxed: throwaway unprivileged user (`DynamicUser`), no capabilities, `NoNewPrivileges`, read-only filesystem (`ProtectSystem=strict`, `ProtectHome`, private `/tmp` and devices), kernel, clock, hostname and cgroup protections, other processes hidden, IPv4/IPv6 sockets only, no new namespaces, no writable-executable memory, native `@system-service` system calls without `@privileged` | `deploy/scrumjam.service` | review; `systemd-analyze security scrumjam` on the server |
+| The service is sandboxed: throwaway unprivileged user (`DynamicUser`), no capabilities, `NoNewPrivileges`, read-only filesystem (`ProtectSystem=strict`, `ProtectHome`, private `/tmp` and devices), `/srv` hidden, kernel, clock, hostname and cgroup protections, other processes hidden, IPv4/IPv6 sockets only, no new namespaces, no writable-executable memory, native `@system-service` system calls without `@privileged` | `deploy/scrumjam.service` | review; `systemd-analyze security scrumjam` on the server |
+| Resource limits, so a flood cannot starve the other apps on the host: `MemoryMax=256M`, `TasksMax=128`, `CPUQuota=50%` | `deploy/scrumjam.service` | review |
 
 ## Planned (M1)
 
@@ -30,6 +31,7 @@ Nothing outstanding.
 
 ## Accepted risks
 
+- **The service can reach other loopback services.** `IPAddressAllow=localhost` cannot filter by port, so code execution in Scrum Jam could connect to other apps listening on the server's loopback, and read world-readable files outside `/srv` and home directories. Closing this needs a Unix socket to the proxy and `PrivateNetwork=yes`.
 - **Client-supplied attempt number.** The server is stateless in M1, so the client reports `attempt` (1-6) and the answer is revealed on attempt 6 or when solved. A client can lie and read the answer after one guess. Acceptable for a casual team game; fixing it needs server-side sessions.
 - **Unauthenticated daily-answer probing.** Anyone who can reach the server can submit guesses for today's (or any past) puzzle and, within the rate limit, narrow down the answer or brute-force it, since there are no accounts. Mitigated by the per-IP rate limit and future dates being 404; not eliminated.
 

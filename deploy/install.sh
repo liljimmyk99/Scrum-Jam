@@ -21,8 +21,11 @@ for f in scrumjam scrumjam.service; do
 	[ -f "$src/$f" ] || die "missing $src/$f"
 done
 
-# Keep the binary being replaced, for rollback.
-if [ -f "$bin" ] && ! cmp -s "$src/scrumjam" "$bin"; then
+# Keep the binary being replaced, for rollback, but only if it is working: a
+# failed deploy must not push the last good one out of .prev.
+if [ -f "$bin" ] && ! cmp -s "$src/scrumjam" "$bin" &&
+	systemctl is-active --quiet scrumjam.service &&
+	curl -fsS --noproxy '*' --max-time 2 "$url" >/dev/null 2>&1; then
 	cp -p "$bin" "$bin.prev"
 fi
 install -m 0755 "$src/scrumjam" "$bin.new"

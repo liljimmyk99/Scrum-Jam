@@ -21,6 +21,8 @@ AmbientCapabilities=
 NoNewPrivileges=yes
 ProtectSystem=strict
 ProtectHome=yes
+# Other apps' data on this host; ignored if absent.
+InaccessiblePaths=-/srv
 PrivateTmp=yes
 PrivateDevices=yes
 ProtectKernelTunables=yes
@@ -44,6 +46,11 @@ SystemCallArchitectures=native
 SystemCallFilter=@system-service
 SystemCallFilter=~@privileged
 UMask=0077
+
+# The mini is shared: a flood here must not starve the other apps.
+MemoryMax=256M
+TasksMax=128
+CPUQuota=50%
 
 [Install]
 WantedBy=multi-user.target

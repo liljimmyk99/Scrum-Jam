@@ -41,7 +41,7 @@ The service restarts 5 seconds after any exit and never gives up, so a crash loo
 
 ## Rollback
 
-The previous binary is kept when a deploy changes it (one step only, binary only). On the server:
+When a deploy replaces a healthy binary, that one is kept (one step only, binary only). On the server:
 
 ```bash
 sudo install -m 0755 /usr/local/bin/scrumjam.prev /usr/local/bin/scrumjam
