@@ -8,6 +8,7 @@ import {
   deleteLetter,
   headline,
   localProblem,
+  plural,
   shareLines,
   tapCell,
   totalPoints,
@@ -95,7 +96,7 @@ function run() {
       tile.setAttribute("aria-label", `${letter}, ${where}${at < 0 ? "" : `, letter ${at + 1}`}`);
       tile.disabled = result !== null;
     });
-    summary.textContent = `${found.length} words · ${totalPoints(found)} points. ${daily.puzzle.words} common words are hidden, worth ${daily.puzzle.points} points.`;
+    summary.textContent = `${plural(found.length, "word")} · ${plural(totalPoints(found), "point")}. ${daily.puzzle.words} common words are hidden, worth ${daily.puzzle.points} points.`;
     list.textContent = "";
     // Newest first, so the last word is visible without scrolling.
     for (const f of [...found].reverse()) {

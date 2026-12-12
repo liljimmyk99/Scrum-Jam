@@ -76,7 +76,7 @@ export function totalPoints(found) {
   return found.reduce((sum, f) => sum + f.points, 0);
 }
 
-const plural = (n, noun) => `${n} ${noun}${n === 1 ? "" : "s"}`;
+export const plural = (n, noun) => `${n} ${noun}${n === 1 ? "" : "s"}`;
 
 export function headline(result) {
   return `${plural(result.words, "word")} · ${plural(result.points, "point")}`;
