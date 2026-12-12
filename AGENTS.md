@@ -12,7 +12,7 @@ Built from the shared template (`Docker-App-Template`) for its repo hygiene: CI,
 
 ```
 cmd/scrumjam/        main.go: wiring only
-internal/config/     PORT, TZ, PUZZLES_DIR
+internal/config/     HOST, PORT, TZ, PUZZLES_DIR
 internal/server/     the HTTP handler (static files + game APIs)
 internal/puzzles/    daily puzzle file loader
 internal/games/<g>/  per-game rules (scoring etc.)
@@ -20,12 +20,13 @@ puzzles/<game>/      one JSON file per day: YYYY-MM-DD.json (embedded by puzzles
 tools/               generators (tools/genpuzzles)
 web/                 embedded front end: *.html, css/, js/ (ES modules; pure logic in gtw-*.js)
 web/test/            node --test unit tests for the pure JS modules (not embedded)
-docs/                security notes
+deploy/              systemd unit and install script for the server
+docs/                security notes, deploy runbook
 ```
 
 ## 3. Stack
 
-Go standard library `net/http` only (no framework); static files from `embed.FS`; vanilla JS modules, no build step. `PORT` (default 8080) and `TZ` (default America/New_York, decides "today's puzzle"). `PUZZLES_DIR` reads puzzles from disk instead of the embedded copy.
+Go standard library `net/http` only (no framework); static files from `embed.FS`; vanilla JS modules, no build step. `HOST` (default empty: all interfaces), `PORT` (default 8080) and `TZ` (default America/New_York, decides "today's puzzle"). `PUZZLES_DIR` reads puzzles from disk instead of the embedded copy.
 
 Deployment (M2): `make build` produces one static linux/amd64 binary, run by systemd on the Ubuntu Mac mini and exposed through Cloudflare Tunnel.
 

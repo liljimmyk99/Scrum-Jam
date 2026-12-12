@@ -1,0 +1,56 @@
+# Installed by deploy/install.sh; see docs/deploy.md.
+[Unit]
+Description=Scrum Jam daily team games
+After=network.target
+# No start limit: keep retrying (every RestartSec) instead of giving up.
+StartLimitIntervalSec=0
+
+[Service]
+ExecStart=/usr/local/bin/scrumjam
+Environment=HOST=127.0.0.1
+Environment=PORT=8380
+Environment=TZ=America/New_York
+Restart=always
+RestartSec=5
+SyslogIdentifier=scrumjam
+
+# Sandbox (docs/security.md). The binary needs only its own file and a socket.
+DynamicUser=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+# Other apps' data on this host; ignored if absent.
+InaccessiblePaths=-/srv
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+ProcSubset=pid
+RestrictAddressFamilies=AF_INET AF_INET6
+# Loopback traffic only, whatever HOST says.
+IPAddressDeny=any
+IPAddressAllow=localhost
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged
+UMask=0077
+
+# The mini is shared: a flood here must not starve the other apps.
+MemoryMax=256M
+TasksMax=128
+CPUQuota=50%
+
+[Install]
+WantedBy=multi-user.target

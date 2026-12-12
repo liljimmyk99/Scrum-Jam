@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io/fs"
 	"log/slog"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -32,7 +33,7 @@ func main() {
 	}
 	srv := server.New(cfg, server.WithPuzzles(puzzleFS))
 	httpSrv := &http.Server{
-		Addr:              ":" + cfg.Port,
+		Addr:              net.JoinHostPort(cfg.Host, cfg.Port),
 		Handler:           srv.Handler(),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
@@ -50,7 +51,7 @@ func main() {
 		_ = httpSrv.Shutdown(shutdown)
 	}()
 
-	log.Info("listening", "port", cfg.Port, "tz", cfg.Location.String())
+	log.Info("listening", "host", cfg.Host, "port", cfg.Port, "tz", cfg.Location.String())
 	if err := httpSrv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		log.Error("serve", "errType", "listen")
 		os.Exit(1)
