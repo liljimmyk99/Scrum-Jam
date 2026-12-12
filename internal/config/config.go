@@ -26,6 +26,9 @@ type Config struct {
 	// TrustedProxy is TRUSTED_PROXY, the one address cloudflared connects from;
 	// unset (the zero Addr) means any loopback address.
 	TrustedProxy netip.Addr
+	// RoomsDemo is ROOMS_DEMO=1: offer the test room game (tap the button);
+	// default off.
+	RoomsDemo bool
 }
 
 // FromEnv builds a Config from getenv (os.Getenv in production).
@@ -62,5 +65,9 @@ func FromEnv(getenv func(string) string) (Config, error) {
 		}
 		proxy = proxy.Unmap()
 	}
-	return Config{Host: host, Port: port, Location: loc, PuzzlesDir: getenv("PUZZLES_DIR"), TrustCloudflare: trust == "1", TrustedProxy: proxy}, nil
+	demo := getenv("ROOMS_DEMO")
+	if demo != "" && demo != "0" && demo != "1" {
+		return Config{}, fmt.Errorf("ROOMS_DEMO must be 0 or 1")
+	}
+	return Config{RoomsDemo: demo == "1", Host: host, Port: port, Location: loc, PuzzlesDir: getenv("PUZZLES_DIR"), TrustCloudflare: trust == "1", TrustedProxy: proxy}, nil
 }

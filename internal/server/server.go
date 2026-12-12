@@ -23,6 +23,8 @@ type Server struct {
 	puzzleFS      fs.FS
 	ratePerMinute int
 	rateBurst     int
+
+	roomState
 }
 
 // Option customises a Server.
@@ -48,6 +50,7 @@ func WithRateLimit(perMinute, burst int) Option {
 // the game APIs.
 func New(cfg config.Config, opts ...Option) *Server {
 	s := &Server{cfg: cfg, site: web.Files, now: time.Now, ratePerMinute: 60, rateBurst: 20}
+	s.roomState = defaultRoomState()
 	for _, o := range opts {
 		o(s)
 	}
@@ -55,6 +58,7 @@ func New(cfg config.Config, opts ...Option) *Server {
 		s.puzzles = puzzles.New(s.puzzleFS, cfg.Location, s.now)
 		s.limiter = ratelimit.New(s.ratePerMinute, s.rateBurst, s.now)
 	}
+	s.startRooms()
 	return s
 }
 
@@ -68,6 +72,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/api/today", s.handleToday)
 	s.registerGuessTheWord(mux)
 	s.registerGames(mux)
+	s.registerRooms(mux)
 	// Registered without a method so it does not conflict with the API routes,
 	// which handle their own methods (to answer in JSON).
 	files := http.FileServerFS(s.site)

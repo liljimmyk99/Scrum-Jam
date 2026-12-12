@@ -12,22 +12,25 @@ Built from the shared template (`Docker-App-Template`) for its repo hygiene: CI,
 
 ```
 cmd/scrumjam/        main.go: wiring only
-internal/config/     HOST, PORT, TZ, PUZZLES_DIR, TRUST_CLOUDFLARE, TRUSTED_PROXY
+internal/config/     HOST, PORT, TZ, PUZZLES_DIR, TRUST_CLOUDFLARE, TRUSTED_PROXY, ROOMS_DEMO
 internal/server/     the HTTP handler (static files + game APIs)
 internal/puzzles/    daily puzzle file loader
+internal/rooms/      in-memory multiplayer rooms (no networking); doc.go is the wire protocol and the room game interface; demo/ is a test game
 internal/games/      Game interface and registry; all/ imports every game, worksafe/ is the word denylist
 internal/games/<g>/  per-game rules (scoring etc.)
 internal/games/wordvec/  trimmed word vectors (GloVe, PDDL), rebuilt by tools/buildwordvec
 puzzles/<game>/      one JSON file per day: YYYY-MM-DD.json (embedded by puzzles/embed.go)
 tools/               generators (tools/genpuzzles); tools/wscheck (tunnel test server, not part of the app)
 web/                 embedded front end: *.html, css/, js/ (ES modules; shared/ is the common frame, pure logic in *-logic.js and gtw-*.js)
+                     rooms: room.html (also served at /r/{code}), js/room.js, room-logic.js, room-socket.js, room-views/ (one per screen),
+                     rooms/<slug>.js (one renderer per room game; the contract is in js/room-views/round.js)
 web/test/            node --test unit tests for the pure JS modules (not embedded)
 docs/                security notes, deploy runbook
 ```
 
 ## 3. Stack
 
-Go standard library `net/http` only (no framework); static files from `embed.FS`; vanilla JS modules, no build step. `HOST` (default empty: all interfaces), `PORT` (default 8080) and `TZ` (default America/New_York, decides "today's puzzle"). `PUZZLES_DIR` reads puzzles from disk instead of the embedded copy. `TRUST_CLOUDFLARE=1` (set in `compose.yaml`) takes the rate-limit client IP from `CF-Connecting-IP` for connections from `TRUSTED_PROXY` (unset: loopback).
+Go standard library `net/http` (no framework), plus `github.com/coder/websocket` for the room sockets (the only dependency; ask before adding another); static files from `embed.FS`; vanilla JS modules, no build step. `HOST` (default empty: all interfaces), `PORT` (default 8080) and `TZ` (default America/New_York, decides "today's puzzle"). `PUZZLES_DIR` reads puzzles from disk instead of the embedded copy. `ROOMS_DEMO=1` offers the tap-the-button test room game (not set in `compose.yaml`). Rooms live in memory only; a restart drops them. `TRUST_CLOUDFLARE=1` (set in `compose.yaml`) takes the rate-limit client IP from `CF-Connecting-IP` for connections from `TRUSTED_PROXY` (unset: loopback).
 
 Deployment (M2): Docker Compose on the Ubuntu Mac mini (`Dockerfile`: one static binary in an empty image), exposed through the Cloudflare Tunnel already running on that server.
 
@@ -46,7 +49,7 @@ Deployment (M2): Docker Compose on the Ubuntu Mac mini (`Dockerfile`: one static
 
 ## 5. Testing
 
-Every PR runs `go vet`, `go test` and `node --test web/test/*.test.js` plus `govulncheck` (`.github/workflows/ci.yml`), under 2 minutes. Each milestone ends with a manual play-through before the next starts.
+Every PR runs `go vet`, `go test -race` and `node --test web/test/*.test.js` plus `govulncheck` (`.github/workflows/ci.yml`), under 2 minutes. Each milestone ends with a manual play-through before the next starts.
 
 ## 6. Milestones
 

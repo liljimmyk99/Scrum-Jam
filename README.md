@@ -4,7 +4,7 @@ Daily team games for a shared-screen call. One Go binary, embedded plain web fro
 
 ```bash
 go run ./cmd/scrumjam     # http://localhost:8080 (PORT and TZ override the defaults)
-make check                # go vet, go test and the node tests
+make check                # go vet, go test -race and the node tests
 docker compose up -d --build   # as on the server: http://localhost:8380
 ```
 
