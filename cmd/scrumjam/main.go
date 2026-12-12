@@ -4,15 +4,18 @@ package main
 import (
 	"context"
 	"errors"
+	"io/fs"
 	"log/slog"
 	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
 	"time"
+	_ "time/tzdata" // TZ works on hosts without a zone database
 
 	"github.com/liljimmyk99/Scrum-Jam/internal/config"
 	"github.com/liljimmyk99/Scrum-Jam/internal/server"
+	puzzlefiles "github.com/liljimmyk99/Scrum-Jam/puzzles"
 )
 
 func main() {
@@ -23,7 +26,11 @@ func main() {
 		os.Exit(1)
 	}
 
-	srv := server.New(cfg, server.WithPuzzles(os.DirFS(cfg.PuzzlesDir)))
+	var puzzleFS fs.FS = puzzlefiles.Files
+	if cfg.PuzzlesDir != "" {
+		puzzleFS = os.DirFS(cfg.PuzzlesDir)
+	}
+	srv := server.New(cfg, server.WithPuzzles(puzzleFS))
 	httpSrv := &http.Server{
 		Addr:              ":" + cfg.Port,
 		Handler:           srv.Handler(),
