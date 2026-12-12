@@ -11,16 +11,21 @@ import {
   parseCode,
   parseRoute,
   peopleIn,
+  reconnectDelay,
+  reconnectText,
+  retryPlan,
   tokenStore,
   viewKey,
 } from "../js/room-logic.js";
-import { connectRoom, socketURL } from "../js/room-socket.js";
+import { AUTH_TIMEOUT_MS, connectRoom, keepRoom, REPLY_TIMEOUT_MS, socketURL } from "../js/room-socket.js";
 
 test("codes and routes", () => {
   assert.equal(parseCode("abc234"), "ABC234");
   for (const bad of ["", "ABC23", "ABC2345", "ABC10O", "ABC23/", "../../x"]) assert.equal(parseCode(bad), null, bad);
   assert.deepEqual(parseRoute("/r/abc234", ""), { kind: "room", code: "ABC234" });
   assert.deepEqual(parseRoute("/r/abc234/x", ""), { kind: "bad" });
+  assert.deepEqual(parseRoute("/r/abc234/", ""), { kind: "room", code: "ABC234" });
+  assert.deepEqual(parseRoute("/r/", ""), { kind: "bad" });
   assert.deepEqual(parseRoute("/room.html", "?game=tap"), { kind: "create", game: "tap" });
   assert.deepEqual(parseRoute("/room.html", ""), { kind: "bad" });
   assert.deepEqual(parseRoute("/room.html", "?game=../x"), { kind: "bad" });
@@ -51,7 +56,7 @@ test("what an ended connection does with the seat", () => {
     assert.equal(endNotice(reason).forget, true, reason);
     assert.equal(endNotice(reason).retry, null, reason);
   }
-  for (const reason of ["lost", "replaced", "shutdown", "rate_limited"]) {
+  for (const reason of ["lost", "replaced"]) {
     assert.equal(endNotice(reason).forget, false, reason);
     assert.ok(endNotice(reason).retry, reason);
   }
@@ -117,6 +122,25 @@ test("highlight lines", () => {
   assert.deepEqual(highlightLines(results), ["Fastest finger: Jo", "Odd one: cat", "Done"]);
 });
 
+/** Timers that only run when told to. */
+function fakeTimers() {
+  const pending = new Map();
+  let id = 0;
+  return {
+    setTimeout(f, ms) {
+      pending.set(++id, { f, ms });
+      return id;
+    },
+    clearTimeout: (t) => void pending.delete(t),
+    delays: () => [...pending.values()].map((t) => t.ms),
+    run() {
+      const [key, t] = pending.entries().next().value;
+      pending.delete(key);
+      t.f();
+    },
+  };
+}
+
 function fakeSocket() {
   const sent = [];
   let socket;
@@ -138,7 +162,9 @@ function fakeSocket() {
     }
   }
   const log = [];
+  const timers = fakeTimers();
   const conn = connectRoom({
+    timers,
     url: socketURL({ protocol: "https:", host: "jam.test" }, "ABC234"),
     token: "secret",
     onState: (s) => log.push(["state", s.phase]),
@@ -146,7 +172,7 @@ function fakeSocket() {
     onEnd: (r) => log.push(["end", r]),
     WebSocketImpl: Fake,
   });
-  return { conn, socket, sent, log };
+  return { conn, socket, sent, log, timers };
 }
 
 test("socket: the token is the first message, never in the URL", () => {
@@ -176,4 +202,132 @@ test("socket: a refused auth or a drop ends once", () => {
   closed.conn.close();
   closed.socket.emit("close");
   assert.deepEqual(closed.log, []);
+});
+
+test("reconnect backoff", () => {
+  const middle = () => 0.5;
+  assert.deepEqual([0, 1, 2, 3, 4, 20].map((n) => reconnectDelay(n, middle)), [1000, 2000, 4000, 8000, 10000, 10000]);
+  assert.equal(reconnectDelay(0, () => 0), 750);
+  assert.equal(reconnectDelay(0, () => 1), 1250);
+  assert.equal(reconnectDelay(9, () => 1), 10000);
+});
+
+test("what is retried", () => {
+  for (const reason of ["lost", "shutdown", "shutting_down", "internal_error"]) assert.deepEqual(retryPlan(reason), { minDelay: 0 }, reason);
+  assert.ok(retryPlan("rate_limited").minDelay >= 30000);
+  for (const reason of ["expired", "left", "replaced", "room_not_found", "bad_token", "auth_required", "new_reason"]) {
+    assert.equal(retryPlan(reason), null, reason);
+  }
+  assert.match(reconnectText("shutdown"), /restarting/);
+  assert.match(reconnectText("lost"), /Reconnecting/);
+});
+
+test("socket: silence after auth or a message is a lost connection", () => {
+  const unanswered = fakeSocket();
+  assert.deepEqual(unanswered.timers.delays(), [AUTH_TIMEOUT_MS]);
+  unanswered.timers.run();
+  assert.deepEqual(unanswered.log, [["end", "lost"]]);
+
+  const live = fakeSocket();
+  live.socket.emit("message", { type: "state", phase: "lobby" });
+  assert.deepEqual(live.timers.delays(), []);
+  live.conn.send({ type: "start" });
+  live.conn.send({ type: "start" });
+  assert.deepEqual(live.timers.delays(), [REPLY_TIMEOUT_MS]);
+  live.socket.emit("message", { type: "error", code: "not_host" });
+  assert.deepEqual(live.timers.delays(), []);
+  live.conn.send({ type: "start" });
+  live.timers.run();
+  assert.deepEqual(live.log.at(-1), ["end", "lost"]);
+});
+
+function fakeRoom() {
+  const sockets = [];
+  class Fake {
+    constructor() {
+      this.listeners = {};
+      this.closed = false;
+      sockets.push(this);
+    }
+    addEventListener(type, f) {
+      this.listeners[type] = f;
+    }
+    send() {}
+    close() {
+      this.closed = true;
+    }
+    emit(type, message) {
+      this.listeners[type]?.(message === undefined ? {} : { data: JSON.stringify(message) });
+    }
+  }
+  const log = [];
+  const timers = fakeTimers();
+  const room = keepRoom({
+    url: "ws://jam.test",
+    token: "secret",
+    WebSocketImpl: Fake,
+    timers,
+    random: () => 0.5,
+    onState: (s) => log.push(["state", s.phase]),
+    onError: (c) => log.push(["error", c]),
+    onDown: (r) => log.push(["down", r]),
+    onEnd: (r) => log.push(["end", r]),
+  });
+  const last = () => sockets.at(-1);
+  const state = () => last().emit("message", { type: "state", phase: "lobby" });
+  return { room, sockets, last, state, log, timers };
+}
+
+test("keepRoom: drops are retried with a growing wait, reset by a state", () => {
+  const r = fakeRoom();
+  r.state();
+  const waits = [];
+  for (let i = 0; i < 5; i++) {
+    r.last().emit("close");
+    waits.push(...r.timers.delays());
+    r.timers.run();
+  }
+  assert.deepEqual(waits, [1000, 2000, 4000, 8000, 10000]);
+  r.state();
+  r.last().emit("close");
+  assert.deepEqual(r.timers.delays(), [1000]);
+  assert.deepEqual(r.log.at(-1), ["down", "lost"]);
+});
+
+test("keepRoom: a restart ends at the expired room, and stops there", () => {
+  const r = fakeRoom();
+  r.state();
+  r.last().emit("message", { type: "closed", reason: "shutdown" });
+  r.timers.run();
+  r.last().emit("message", { type: "error", code: "room_not_found" });
+  assert.deepEqual(r.log.slice(1), [["down", "shutdown"], ["end", "room_not_found"]]);
+  r.room.wake(true);
+  assert.equal(r.sockets.length, 2);
+  assert.deepEqual(r.timers.delays(), []);
+});
+
+test("keepRoom: waking retries now, or replaces a stale connection", () => {
+  const r = fakeRoom();
+  r.state();
+  r.room.wake(false);
+  assert.equal(r.sockets.length, 1);
+  r.room.wake(true);
+  assert.equal(r.sockets.length, 2);
+  assert.ok(r.sockets[0].closed);
+  assert.deepEqual(r.log.at(-1), ["down", null]);
+  r.state();
+  r.last().emit("close");
+  r.room.wake(false);
+  assert.equal(r.sockets.length, 3);
+  assert.equal(r.timers.delays().length, 1); // only the new socket's auth timer
+});
+
+test("keepRoom: waking does not cut a rate limit wait short; close stops", () => {
+  const r = fakeRoom();
+  r.last().emit("message", { type: "error", code: "rate_limited" });
+  r.room.wake(true);
+  assert.equal(r.sockets.length, 1);
+  assert.deepEqual(r.timers.delays(), [30000]);
+  r.room.close();
+  assert.deepEqual(r.timers.delays(), []);
 });

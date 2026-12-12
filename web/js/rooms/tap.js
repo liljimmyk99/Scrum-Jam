@@ -15,7 +15,8 @@ export function mount(container, { move, announce }) {
     if (canTap) move({ tap: true });
   });
   return {
-    update(view) {
+    update(view, state) {
+      tap.hidden = !state.you.playing; // watchers only see the count
       canTap = view.canTap;
       tap.setAttribute("aria-disabled", String(!canTap));
       const count = `${view.tapped} of ${view.total} tapped.`;

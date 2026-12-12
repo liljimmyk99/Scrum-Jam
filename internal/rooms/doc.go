@@ -24,8 +24,12 @@
 //   - A host who has been disconnected for 60 s is replaced by the
 //     longest-joined connected player. A host who leaves is replaced at once.
 //   - A round ends when the game says it is done for the players still
-//     connected, or when all its players have left. If all of them have been
-//     disconnected for 60 s while others wait, the room goes back to the lobby.
+//     connected, or when all its players have left. A player who dropped less
+//     than 5 s ago (RoundGrace) still counts as connected, so a phone that
+//     loses signal for a moment is not skipped; the round then ends up to 6 s
+//     after the drop, as the hub checks once a second. If all of its players
+//     have been disconnected for 60 s while others wait, the room goes back to
+//     the lobby.
 //   - A room expires after 30 min without a join, connection or message, or
 //     after 5 min with nobody connected. It is deleted when its last player leaves.
 //
@@ -97,6 +101,12 @@
 // R is "expired", "left", "replaced" (the same token connected again, for
 // example in another tab) or "shutdown". Do not reconnect after "expired",
 // "left" or "replaced".
+//
+// Every client message that is accepted or refused is answered by a state,
+// error or closed message, so a client that gets nothing back can assume the
+// connection is dead. The page reconnects (waiting about 1, 2, 4, 8, then 10 s,
+// and at least 30 s after rate_limited) after a dropped connection, "shutdown",
+// shutting_down, internal_error or rate_limited, and nothing else.
 //
 // If auth fails the server sends one error (room_not_found, bad_token,
 // rate_limited, auth_required or shutting_down) and closes. The server pings every 30 s.

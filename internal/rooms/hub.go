@@ -23,6 +23,7 @@ const (
 
 	ConnectGrace = 30 * time.Second // to connect to a new seat before it is freed
 	HostGrace    = time.Minute      // host away before handover
+	RoundGrace   = 5 * time.Second  // a dropped player still holds up the round
 	IdleTTL      = 30 * time.Minute // without a join or message
 	EmptyTTL     = 5 * time.Minute  // with nobody connected
 
@@ -301,7 +302,9 @@ func (h *Hub) sweep() {
 		case !h.prune(r):
 		default:
 			handedOver := h.handover(r)
-			if h.abandon(r) || handedOver {
+			abandoned := h.abandon(r)
+			// Last, as a player's RoundGrace may just have run out.
+			if h.finishIfDone(r) || abandoned || handedOver {
 				h.broadcast(r)
 			}
 		}

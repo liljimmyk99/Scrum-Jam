@@ -123,7 +123,8 @@ func (s *Server) Close(ctx context.Context) error {
 }
 
 func (s *Server) registerRooms(mux *http.ServeMux) {
-	mux.HandleFunc("GET /r/{code}", s.handleRoomPage)
+	// Everything under /r/, so a mistyped link still explains itself.
+	mux.HandleFunc("GET /r/{code...}", s.handleRoomPage)
 	mux.HandleFunc("/api/rooms/games", s.handleRoomGames)
 	mux.HandleFunc("/api/rooms", s.limitedBy(s.createLimiter, http.MethodPost, s.handleRoomCreate))
 	mux.HandleFunc("/api/rooms/{code}", s.limitedBy(s.joinLimiter, http.MethodGet, s.handleRoomLookup))

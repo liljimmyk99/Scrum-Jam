@@ -276,23 +276,27 @@ func (h *Hub) abandon(r *room) bool {
 	return true
 }
 
-// finishIfDone moves a round that is over to results.
-func (h *Hub) finishIfDone(r *room) {
+// finishIfDone moves a round that is over to results, and reports whether it
+// did. A player who dropped less than RoundGrace ago counts as connected, so a
+// short loss of signal does not cost them their turn.
+func (h *Hub) finishIfDone(r *room) bool {
 	if r.phase != PhaseRound {
-		return
+		return false
 	}
-	var connected []string
-	seated := false
+	var waitFor []string
+	seated, connected := false, false
 	for _, p := range r.players {
 		if s := r.seat(p.ID); s != nil {
 			seated = true
-			if s.out != nil {
-				connected = append(connected, p.ID)
+			connected = connected || s.out != nil
+			if s.out != nil || h.now().Sub(s.disconnectedAt) < RoundGrace {
+				waitFor = append(waitFor, p.ID)
 			}
 		}
 	}
-	if seated && (len(connected) == 0 || !r.round.Done(connected)) {
-		return
+	// With none of them connected the round waits (see abandon).
+	if seated && (!connected || !r.round.Done(waitFor)) {
+		return false
 	}
 	names := map[string]string{}
 	for _, p := range r.players {
@@ -305,6 +309,7 @@ func (h *Hub) finishIfDone(r *room) {
 	slices.SortStableFunc(res.Scores, func(a, b scoreLine) int { return b.Points - a.Points })
 	r.phase, r.results = PhaseResults, res
 	h.log.Info("round_finished", "room", r.id)
+	return true
 }
 
 // settle applies the rules that follow from any change and sends everyone

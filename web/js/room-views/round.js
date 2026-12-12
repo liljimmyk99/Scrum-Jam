@@ -18,7 +18,7 @@ import { el } from "../shared/widgets.js";
 export function roundView({ slug, move, announce, fail, addMessages }) {
   const node = el("section", "stack room-round");
   const heading = el("h2", "", "Round in progress");
-  const watching = el("p", "text-muted", "You are watching this round. You can play in the next one.");
+  const watching = el("p", "card", "You joined after it started, or were away when it did. You're in the next one.");
   watching.hidden = true;
   const container = el("div", "stack");
   node.append(heading, watching, container);
@@ -49,6 +49,8 @@ export function roundView({ slug, move, announce, fail, addMessages }) {
     update(state) {
       latest = state;
       watching.hidden = state.you.playing;
+      const title = state.you.playing ? "Round in progress" : "Watching this round";
+      if (heading.textContent !== title) heading.textContent = title;
       draw();
     },
     destroy() {

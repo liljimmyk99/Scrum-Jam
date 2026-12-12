@@ -87,7 +87,8 @@ type Round interface {
 	// View is what playerID may see now; it must marshal to a JSON object.
 	View(playerID string) any
 	// Done reports whether the round is over, given the players of the round
-	// who are connected (never empty). It is asked after every change.
+	// who are connected or dropped less than RoundGrace ago (never empty). It
+	// is asked after every change and about once a second.
 	Done(connected []string) bool
 	// Scores lists every player of the round.
 	Scores() []Score

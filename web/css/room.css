@@ -38,6 +38,23 @@
   margin-inline: auto;
 }
 
+.room-offline {
+  justify-content: space-between;
+  width: 100%;
+  max-width: var(--content-width);
+  margin-inline: auto;
+}
+
+.room-offline-text {
+  flex: 1 1 12rem;
+  font-weight: 600;
+}
+
+/* The last screen stays readable while it cannot be used. */
+.room-area[inert] {
+  opacity: 0.6;
+}
+
 /* Headings take focus when the view changes, without a ring. */
 .room h1:focus,
 .room h2:focus {

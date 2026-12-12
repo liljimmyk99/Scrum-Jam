@@ -254,6 +254,8 @@ func TestDisconnectFinishesRoundAndKeepsSeat(t *testing.T) {
 	c[0].send(`{"type":"move","move":{"tap":true}}`)
 	c[1].send(`{"type":"move","move":{"tap":true}}`)
 	c[2].s.Disconnect()
+	f.clk.advance(rooms.RoundGrace)
+	f.hub.Sweep()
 	st := c[0].read().state
 	if st.Phase != "results" || len(st.Players) != 3 || st.Players[2].Connected {
 		t.Fatalf("%+v", st)
@@ -261,6 +263,45 @@ func TestDisconnectFinishesRoundAndKeepsSeat(t *testing.T) {
 	back := f.connect(c[2].seat)
 	if back.state.You.ID != c[2].seat.PlayerID || back.state.You.Name != "P2" || !back.state.You.Playing {
 		t.Errorf("rejoin: %+v", back.state.You)
+	}
+}
+
+// A player who drops for a moment is waited for; one who stays away is not.
+func TestRoundGrace(t *testing.T) {
+	f := newFixture(t)
+	c := f.room("tap", 3)
+	c[0].send(`{"type":"start"}`)
+	c[0].send(`{"type":"move","move":{"tap":true}}`)
+	c[2].s.Disconnect()
+	c[1].send(`{"type":"move","move":{"tap":true}}`)
+	f.clk.advance(rooms.RoundGrace - time.Second)
+	f.hub.Sweep()
+	if got := c[0].read().state.Phase; got != "round" {
+		t.Fatalf("did not wait: %s", got)
+	}
+	back := f.connect(c[2].seat)
+	f.clk.advance(rooms.RoundGrace)
+	f.hub.Sweep()
+	if got := back.read().state.Phase; got != "round" {
+		t.Fatalf("after coming back: %s", got)
+	}
+	back.send(`{"type":"move","move":{"tap":true}}`)
+	if back.state.Phase != "results" {
+		t.Fatalf("after their move: %s", back.state.Phase)
+	}
+}
+
+// Nothing is waited for when the one who dropped had already moved.
+func TestNoGraceAfterMoving(t *testing.T) {
+	f := newFixture(t)
+	c := f.room("tap", 3)
+	c[0].send(`{"type":"start"}`)
+	c[2].send(`{"type":"move","move":{"tap":true}}`)
+	c[2].s.Disconnect()
+	c[0].send(`{"type":"move","move":{"tap":true}}`)
+	c[1].send(`{"type":"move","move":{"tap":true}}`)
+	if c[1].state.Phase != "results" {
+		t.Errorf("phase %s", c[1].state.Phase)
 	}
 }
 

@@ -409,7 +409,7 @@ func TestSocketFloodIsClosed(t *testing.T) {
 
 func TestRoomPage(t *testing.T) {
 	h := newTestServer()
-	for _, path := range []string{"/r/ABC234", "/r/nonsense"} {
+	for _, path := range []string{"/r/ABC234", "/r/nonsense", "/r/", "/r/ABC234/", "/r/ABC234/x"} {
 		rec := httptest.NewRecorder()
 		h.ServeHTTP(rec, httptest.NewRequest("GET", path, nil))
 		if rec.Code != http.StatusOK || !strings.HasPrefix(rec.Header().Get("Content-Type"), "text/html") {
@@ -423,13 +423,6 @@ func TestRoomPage(t *testing.T) {
 		}
 		if rec.Header().Get("Content-Security-Policy") != contentSecurityPolicy {
 			t.Errorf("GET %s: no CSP", path)
-		}
-	}
-	for path, want := range map[string]int{"/r/": 404, "/r/ABC234/x": 404} {
-		rec := httptest.NewRecorder()
-		h.ServeHTTP(rec, httptest.NewRequest("GET", path, nil))
-		if rec.Code != want {
-			t.Errorf("GET %s: %d, want %d", path, rec.Code, want)
 		}
 	}
 	rec := httptest.NewRecorder()

@@ -21,7 +21,7 @@ export function isSlug(text) {
  */
 export function parseRoute(pathname, search) {
   if (pathname.startsWith("/r/")) {
-    const code = parseCode(pathname.slice(3));
+    const code = parseCode(pathname.slice(3).replace(/\/$/, "")); // a pasted slash
     return code ? { kind: "room", code } : { kind: "bad" };
   }
   const game = new URLSearchParams(search).get("game");
@@ -119,28 +119,73 @@ export const ROOM_MESSAGES = {
   invalid_move: "That move was not accepted.",
 };
 
+const RETRY_MAX_MS = 10000;
+const RATE_LIMITED_MS = 30000;
+
 /**
- * What to show when the connection is over. `reason` is a closed reason, the
- * error code of a refused auth, or "lost". `forget` means the seat is gone, so
- * drop its token; `retry` is the label of a button that connects again, or
- * null. Nothing reconnects by itself.
+ * How long to wait before reconnect number `attempt` (0 first): about 1, 2, 4,
+ * 8 then 10 s, spread by a quarter either way so a room does not return all at
+ * once, and never over 10 s.
+ */
+export function reconnectDelay(attempt, random = Math.random) {
+  const base = Math.min(1000 * 2 ** attempt, RETRY_MAX_MS);
+  return Math.min(Math.round(base * (0.75 + random() / 2)), RETRY_MAX_MS);
+}
+
+/**
+ * What to do when a connection ends. `reason` is a closed reason, the error
+ * code of a refused auth, or "lost". Null means stop; else reconnect after at
+ * least `minDelay` ms. Never retry a wrong code or token: the server counts
+ * them against the whole address.
+ */
+export function retryPlan(reason) {
+  switch (reason) {
+    case "lost":
+    case "shutdown":
+    case "shutting_down":
+    case "internal_error":
+      return { minDelay: 0 };
+    case "rate_limited":
+      return { minDelay: RATE_LIMITED_MS };
+    default:
+      return null;
+  }
+}
+
+/** The notice shown over the last screen while reconnecting. */
+export function reconnectText(reason) {
+  switch (reason) {
+    case "shutdown":
+    case "shutting_down":
+      return "The server is restarting. Reconnecting…";
+    case "rate_limited":
+      return "Too many tries from your network. Reconnecting shortly…";
+    default:
+      return "Connection lost. Reconnecting…";
+  }
+}
+
+/**
+ * What to show when the connection is over for good (see retryPlan). `forget`
+ * means the seat is gone, so drop its token; `retry` is the label of a button
+ * that connects again, or null.
  */
 export function endNotice(reason) {
   switch (reason) {
     case "expired":
     case "room_not_found":
-      return { title: "This room has ended", text: "Ask for a new link, or start a room of your own.", forget: true, retry: null };
+      return {
+        title: "This room has ended",
+        text: "The link has expired or is wrong. Ask for a new one, or start a room of your own.",
+        forget: true,
+        retry: null,
+      };
     case "bad_token":
       return { title: "Your seat was freed", text: "Join the room again.", forget: true, retry: null };
     case "left":
       return { title: "You left the room", text: "", forget: true, retry: null };
     case "replaced":
       return { title: "Open somewhere else", text: "This seat is now in use in another tab.", forget: false, retry: "Use it here" };
-    case "shutdown":
-    case "shutting_down":
-      return { title: "The server is restarting", text: "Open rooms are lost when it restarts.", forget: false, retry: "Try again" };
-    case "rate_limited":
-      return { title: "Too many tries", text: "Wait a minute, then try again.", forget: false, retry: "Try again" };
     default:
       return { title: "Connection lost", text: "Your seat is kept while the room is open.", forget: false, retry: "Reconnect" };
   }

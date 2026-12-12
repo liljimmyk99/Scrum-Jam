@@ -25,9 +25,18 @@ export function createFrame(main) {
   status.setAttribute("role", "status");
   status.setAttribute("aria-live", "polite");
   const area = el("div", "room-area");
-  main.append(header, error, status, area);
+  // Over the last screen while reconnecting. A bare view hides the header, so
+  // this has its own way home.
+  const offline = el("div", "card row room-offline");
+  offline.hidden = true;
+  const offlineText = el("p", "room-offline-text");
+  const home = el("a", "btn", "All games");
+  home.href = "/";
+  offline.append(offlineText, home);
+  main.append(header, offline, error, status, area);
 
   let current = null;
+  let focused = null; // what had focus when the screen was frozen
 
   return {
     setTitle(text, label = "") {
@@ -44,6 +53,24 @@ export function createFrame(main) {
     },
     announce(message) {
       status.textContent = message;
+    },
+    /**
+     * A message shows the notice and makes the view inert; "" removes it. It
+     * is not a live region: announce it once with announce().
+     */
+    setReconnecting(message) {
+      if (message) {
+        offlineText.textContent = message;
+        if (!offline.hidden) return;
+        focused = area.contains(document.activeElement) ? document.activeElement : null;
+        area.inert = true;
+        offline.hidden = false;
+      } else if (!offline.hidden) {
+        offline.hidden = true;
+        area.inert = false;
+        if (focused?.isConnected) focused.focus();
+        focused = null;
+      }
     },
     /** Swap in a view. After the first one, focus follows to its heading. */
     show(view) {

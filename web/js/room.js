@@ -1,7 +1,7 @@
 // The room page: /room.html?game=slug creates a room, /r/{code} is in one.
 // This file decides which view to show; the views are in room-views/.
-import { announcements, endNotice, nameStore, parseRoute, ROOM_MESSAGES, tokenStore, viewKey } from "./room-logic.js";
-import { connectRoom, socketURL } from "./room-socket.js";
+import { announcements, endNotice, nameStore, parseRoute, reconnectText, ROOM_MESSAGES, tokenStore, viewKey } from "./room-logic.js";
+import { keepRoom, socketURL, STALE_HIDDEN_MS } from "./room-socket.js";
 import { createView, joinView } from "./room-views/entry.js";
 import { createFrame } from "./room-views/frame.js";
 import { lobbyView } from "./room-views/lobby.js";
@@ -19,6 +19,9 @@ const tokens = tokenStore(sessionOrNull());
 const names = nameStore(getStorage());
 let messages = { ...ROOM_MESSAGES };
 let conn = null; // the one connection; older ones are closed, silently
+let hiddenSince = null;
+// A refresh after sleep is normally back before anyone needs to hear of it.
+const QUIET_MS = 1500;
 
 function sessionOrNull() {
   try {
@@ -116,6 +119,27 @@ function enter(code) {
   let previous = null;
   let key = "";
   let view = null;
+  let quiet = null; // the timer before a refresh is shown
+  let notified = false; // the Reconnecting notice is up
+
+  const showDown = (reason) => {
+    clearTimeout(quiet);
+    quiet = null;
+    frame.showError("");
+    frame.setReconnecting(reconnectText(reason));
+    if (!notified) frame.announce(reconnectText(reason));
+    notified = true;
+  };
+  const clearDown = () => {
+    clearTimeout(quiet);
+    quiet = null;
+    notified = false;
+    frame.setReconnecting("");
+  };
+  const onDown = (reason) => {
+    if (reason !== null) showDown(reason);
+    else quiet ??= setTimeout(showDown, QUIET_MS, reason);
+  };
 
   /** False if the message could not be sent. */
   const send = (message) => {
@@ -147,6 +171,9 @@ function enter(code) {
   };
 
   const onState = (state) => {
+    const back = notified;
+    if (quiet !== null || back) frame.showError(""); // from a send while down
+    clearDown(); // before a new view takes focus
     frame.setTitle(state.game.title, "Room link");
     frame.setRole(state.you.host ? "You are the host" : `You are ${state.you.name}`);
     const next = viewKey(state);
@@ -159,6 +186,7 @@ function enter(code) {
       view.update(state);
     }
     const news = announcements(previous, state);
+    if (back) news.unshift("Reconnected.");
     if (news.length) frame.announce(news.join(" "));
     previous = state;
   };
@@ -166,6 +194,7 @@ function enter(code) {
   const onEnd = (reason) => {
     const notice = endNotice(reason);
     if (notice.forget) tokens.clear(code);
+    clearDown();
     frame.setRole("");
     // A freed seat can simply be taken again, if the room is still there.
     if (reason === "bad_token") {
@@ -177,9 +206,21 @@ function enter(code) {
   };
 
   conn?.close();
+  frame.setReconnecting("");
   frame.show({ node: el("p", "text-muted", "Connecting…") });
-  conn = connectRoom({ url: socketURL(location, code), token: tokens.get(code), onState, onError: showCode, onEnd });
+  conn = keepRoom({ url: socketURL(location, code), token: tokens.get(code), onState, onError: showCode, onDown, onEnd });
 }
+
+// Phones drop the socket while asleep: try again as soon as we are back.
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    hiddenSince = Date.now();
+    return;
+  }
+  conn?.wake(hiddenSince !== null && Date.now() - hiddenSince >= STALE_HIDDEN_MS);
+  hiddenSince = null;
+});
+window.addEventListener("online", () => conn?.wake(true));
 
 const route = parseRoute(location.pathname, location.search);
 if (route.kind === "create") {
@@ -188,5 +229,5 @@ if (route.kind === "create") {
   if (tokens.get(route.code)) enter(route.code);
   else startJoin(route.code);
 } else {
-  frame.show(noticeView({ title: "No room here", text: "Check the link, or pick a game to start a room." }));
+  frame.show(noticeView({ title: "No room here", text: "This is not a complete room link. Check it, or pick a game to start a room." }));
 }
