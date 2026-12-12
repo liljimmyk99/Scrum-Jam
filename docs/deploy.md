@@ -46,6 +46,30 @@ git pull && docker compose up -d --build
 
 New or changed puzzles are inside the image, so they need this too.
 
+This restarts the server, and **open rooms are dropped**: they live in memory only. Players see "Reconnecting" and then "This room has ended"; the host starts a new room and shares the new link. Do not update during a team call. The same applies to `docker compose restart`, a rollback and a reboot.
+
+## Room play-through (test game)
+
+The only room game so far is a tap-the-button test game, offered with `ROOMS_DEMO=1`. Turn it on for the play-through without editing `compose.yaml`:
+
+```bash
+printf 'services:\n  scrumjam:\n    environment:\n      ROOMS_DEMO: "1"\n' | docker compose -f compose.yaml -f - up -d
+```
+
+The home page then has an "In a room" list. On a real call, through the public hostname, with at least three people (one on a phone on mobile data):
+
+- create a room, share the link, join, start and finish a round;
+- put the phone to sleep and wake it: it returns to its seat;
+- leave the lobby open for a few minutes: no "Reconnecting" notice;
+- join during a round (watching), then Play again and play once more;
+- close the host's tab for over a minute: another player gets the host buttons.
+
+Turn it off afterwards (this also drops open rooms). Until then it stays on, restarts and reboots included.
+
+```bash
+docker compose up -d
+```
+
 ## Status and logs
 
 ```bash
@@ -163,7 +187,18 @@ Finally reboot the server, run `srv-unlock` and check `curl https://$H/healthz`.
 
 ## WebSocket check
 
-Room games will need WebSockets, and the app has none yet. `tools/wscheck` is a test server that accepts one upgrade, sends a text frame and closes. It stands in for the Scrum Jam container for a minute; it is not part of the app's image.
+Rooms need WebSockets through the tunnel. From outside, without `ROOMS_DEMO` (`--http1.1` is required, the upgrade does not exist in HTTP/2; the room code is only checked after the upgrade, so any will do):
+
+```bash
+curl -i --http1.1 --max-time 5 --output - \
+  -H 'Connection: Upgrade' -H 'Upgrade: websocket' \
+  -H 'Sec-WebSocket-Version: 13' -H 'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==' \
+  https://scrumjam.example.com/api/rooms/ABCDEF/ws
+```
+
+Expect `HTTP/1.1 101 Switching Protocols` and `Sec-WebSocket-Accept: s3pPLMBiTxaQ9kYGzzhZRbK+xOo=`; curl then times out, which is fine.
+
+If it fails, `tools/wscheck` tells the tunnel apart from the app. It is a test server that accepts one upgrade, sends a text frame and closes, standing in for the Scrum Jam container; it is not part of the app's image.
 
 In the checkout on the server (the site is down until you start it again):
 
@@ -173,7 +208,7 @@ docker compose stop scrumjam
 docker run --rm --init -p 127.0.0.1:8380:8080 scrumjam-wscheck -addr 0.0.0.0:8080
 ```
 
-Ctrl-C when done. From outside (`--http1.1` is required, the upgrade does not exist in HTTP/2):
+Ctrl-C when done. From outside:
 
 ```bash
 curl -i --http1.1 --max-time 10 --output - \

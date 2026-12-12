@@ -158,7 +158,13 @@ function enter(code) {
     if (state.phase === "lobby") {
       return state.you.host ? lobbyView({ link, start: () => send({ type: "start" }) }) : waitingView({ rename });
     }
-    if (state.phase === "results") return resultsView();
+    if (state.phase === "results") {
+      return resultsView({
+        again: () => send({ type: "again" }),
+        pick: (slug) => send({ type: "pick", game: slug }),
+        loadGames: async () => (await request("/api/rooms/games")).games,
+      });
+    }
     return roundView({
       slug: state.game.slug,
       move: (move) => send({ type: "move", move }),

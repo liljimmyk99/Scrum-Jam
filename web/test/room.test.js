@@ -8,14 +8,17 @@ import {
   initial,
   joinCopy,
   nameStore,
+  otherGames,
   parseCode,
   parseRoute,
   peopleIn,
+  rankRows,
   reconnectDelay,
   reconnectText,
   retryPlan,
   tokenStore,
   viewKey,
+  winnerSummary,
 } from "../js/room-logic.js";
 import { AUTH_TIMEOUT_MS, connectRoom, keepRoom, REPLY_TIMEOUT_MS, socketURL } from "../js/room-socket.js";
 
@@ -120,6 +123,44 @@ test("highlight lines", () => {
     highlights: [{ label: "Fastest finger", playerId: "p1" }, { label: "Odd one", text: "cat" }, { label: "Done" }],
   };
   assert.deepEqual(highlightLines(results), ["Fastest finger: Jo", "Odd one: cat", "Done"]);
+});
+
+const score = (id, name, points) => ({ id, name, points });
+
+test("winner headline", () => {
+  const jo = score("p1", "Jo", 3);
+  const sam = score("p2", "Sam", 2);
+  assert.deepEqual(winnerSummary([jo, sam], "p2"), { eyebrow: "Winner", headline: "Jo takes it with 3." });
+  assert.equal(winnerSummary([jo, sam], "p1").headline, "You take it with 3.");
+  assert.equal(winnerSummary([], "p1").headline, "No scores this round.");
+  assert.equal(winnerSummary([score("p1", "Jo", 0), score("p2", "Sam", 0)], "p1").headline, "Nobody scored this round.");
+});
+
+test("tied winners", () => {
+  const tied = ["Jo", "Sam", "Al", "Kim"].map((name, i) => score(`p${i + 1}`, name, 5));
+  assert.deepEqual(winnerSummary(tied.slice(0, 2), "p9"), { eyebrow: "Tie", headline: "Jo and Sam tie with 5." });
+  assert.equal(winnerSummary(tied.slice(0, 2), "p2").headline, "You and Jo tie with 5.");
+  assert.equal(winnerSummary(tied.slice(0, 3), "p9").headline, "Jo, Sam and Al tie with 5.");
+  assert.equal(winnerSummary(tied, "p9").headline, "4 players tie with 5.");
+  assert.equal(winnerSummary(tied, "p1").headline, "You and 3 others tie with 5.");
+});
+
+test("ranked rows", () => {
+  const rows = rankRows([score("p1", "Jo", 4), score("p2", "Sam", 4), score("p3", "Al", 1)], "p2");
+  assert.deepEqual(rows.map((r) => [r.place, r.winner, r.you, r.value, r.max]), [
+    [1, true, false, 4, 4],
+    [1, true, true, 4, 4],
+    [3, false, false, 1, 4],
+  ]);
+  const zero = rankRows([score("p1", "Jo", 0)], "p1");
+  assert.equal(zero[0].winner, false);
+  assert.equal(zero[0].max, 1);
+});
+
+test("games the host can change to", () => {
+  const games = [{ slug: "tap" }, { slug: "quiz" }, { slug: "../x" }];
+  assert.deepEqual(otherGames(games, "tap"), [{ slug: "quiz" }]);
+  assert.deepEqual(otherGames([{ slug: "tap" }], "tap"), []);
 });
 
 /** Timers that only run when told to. */

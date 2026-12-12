@@ -229,6 +229,53 @@ export function announcements(prev, next) {
   return out;
 }
 
+/**
+ * The words over the final scores. `scores` is best first, as the server sends
+ * them; `you` is the reader's player id. Returns {eyebrow, headline}.
+ */
+export function winnerSummary(scores, you) {
+  const best = scores[0]?.points ?? 0;
+  if (best <= 0) return { eyebrow: "Final scores", headline: scores.length ? "Nobody scored this round." : "No scores this round." };
+  const top = scores.filter((s) => s.points === best);
+  const me = top.some((s) => s.id === you);
+  if (top.length === 1) {
+    return { eyebrow: "Winner", headline: me ? `You take it with ${best}.` : `${top[0].name} takes it with ${best}.` };
+  }
+  const names = top.filter((s) => s.id !== you).map((s) => s.name);
+  if (me) names.unshift("You");
+  let who;
+  if (names.length <= 3) who = `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+  else who = me ? `You and ${names.length - 1} others` : `${names.length} players`;
+  return { eyebrow: "Tie", headline: `${who} tie with ${best}.` };
+}
+
+/**
+ * The scoreboard's rows. Equal points share a place (1, 1, 3); `max` is what a
+ * full bar stands for, never 0.
+ */
+export function rankRows(scores, you) {
+  const best = scores[0]?.points ?? 0;
+  let place = 0;
+  return scores.map((s, i) => {
+    if (i === 0 || s.points !== scores[i - 1].points) place = i + 1;
+    return {
+      id: s.id,
+      name: s.name,
+      you: s.id === you,
+      place,
+      points: s.points,
+      value: Math.max(s.points, 0),
+      max: Math.max(best, 1),
+      winner: best > 0 && s.points === best,
+    };
+  });
+}
+
+/** The room games the host could change to. */
+export function otherGames(games, slug) {
+  return games.filter((g) => g.slug !== slug && isSlug(g.slug));
+}
+
 /** The results highlights as lines of text. */
 export function highlightLines(results) {
   const names = new Map(results.scores.map((s) => [s.id, s.name]));

@@ -150,19 +150,10 @@
   font-size: var(--text-sm);
 }
 
-.room-steps,
-.room-scores {
+.room-steps {
   padding-left: var(--space-5);
   color: var(--color-muted);
   overflow-wrap: anywhere;
-}
-
-.room-scores {
-  color: var(--color-text);
-}
-
-.room-scores:empty {
-  display: none;
 }
 
 .room-note {
@@ -262,4 +253,107 @@
 
 .room-code {
   color: var(--color-text);
+}
+
+/* The final scores. */
+.room-winner {
+  font-size: var(--text-2xl);
+  overflow-wrap: anywhere;
+}
+
+.room-board,
+.room-list-plain {
+  padding: 0;
+  list-style: none;
+}
+
+.room-row {
+  display: grid;
+  grid-template-columns: var(--space-5) var(--space-6) minmax(0, 10rem) minmax(0, 1fr) minmax(var(--space-7), auto);
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-card);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.room-row + .room-row {
+  margin-top: var(--space-3);
+}
+
+.room-row-winner {
+  border-color: var(--color-purple);
+}
+
+.room-row-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.room-points {
+  text-align: right;
+}
+
+/* The bar takes its color from the avatar number. */
+.room-bar-0 {
+  --room-bar: var(--color-blue);
+}
+
+.room-bar-1 {
+  --room-bar: var(--color-green);
+}
+
+.room-bar-2 {
+  --room-bar: var(--color-orange);
+}
+
+.room-bar-3 {
+  --room-bar: var(--color-purple);
+}
+
+.room-meter {
+  width: 100%;
+  height: var(--space-2);
+  appearance: none;
+  border: 0;
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+  background: var(--color-tile);
+}
+
+.room-meter::-webkit-progress-bar {
+  background: var(--color-tile);
+}
+
+.room-meter::-webkit-progress-value {
+  background: var(--room-bar);
+  border-radius: var(--radius-pill);
+}
+
+.room-meter::-moz-progress-bar {
+  background: var(--room-bar);
+  border-radius: var(--radius-pill);
+}
+
+/* On a phone the bar goes under the name. */
+@media (max-width: 30rem) {
+  .room-row {
+    grid-template-columns: var(--space-5) var(--space-6) minmax(0, 1fr) auto;
+    row-gap: var(--space-2);
+  }
+
+  .room-meter {
+    grid-row: 2;
+    grid-column: 3 / -1;
+  }
+
+  .room-points {
+    grid-row: 1;
+    grid-column: 4;
+  }
+}
+
+.room-list-plain > * + * {
+  margin-top: var(--space-3);
 }
