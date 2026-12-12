@@ -9,7 +9,7 @@ func TestDefaults(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c.Port != "8080" || c.Location.String() != "America/New_York" || c.PuzzlesDir != "puzzles" {
+	if c.Port != "8080" || c.Location.String() != "America/New_York" || c.PuzzlesDir != "" {
 		t.Fatalf("got %+v", c)
 	}
 }

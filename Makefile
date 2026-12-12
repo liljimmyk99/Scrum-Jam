@@ -1,9 +1,13 @@
-.PHONY: check run scan genpuzzles
+.PHONY: check build run scan genpuzzles
 # The PR checks, locally. CI (.github/workflows/ci.yml) runs the same steps.
 check:
 	go vet ./...
 	go test ./...
 	node --test web/test/*.test.js
+
+# The deploy binary (Ubuntu Server, amd64): static, with site and puzzles embedded.
+build:
+	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -o bin/scrumjam ./cmd/scrumjam
 
 run:
 	go run ./cmd/scrumjam

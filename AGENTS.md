@@ -6,17 +6,17 @@ Read this first. It is the source of truth for scope and rules; if a task confli
 
 Scrum Jam is a set of short daily team games (word, logic and room games) played on a shared screen during a team call. One daily puzzle per game, the same for everyone.
 
-Built from the shared template (`Docker-App-Template`) for its repo hygiene: CI, security hardening, docs and agent rules. Its stack choices are deliberately **not** used: this app is one Go binary with an embedded plain HTML/CSS/JS front end, run on a Mac mini (M2), so there is no React, OpenAPI codegen, SQLite or Docker in M1.
+Built from the shared template (`Docker-App-Template`) for its repo hygiene: CI, security hardening, docs and agent rules. Its stack choices are deliberately **not** used: this app is one Go binary with an embedded plain HTML/CSS/JS front end, run on a 2012 Mac mini with Ubuntu Server (amd64) from M2, so there is no React, OpenAPI codegen, SQLite or Docker in M1.
 
 ## 2. Layout
 
 ```
 cmd/scrumjam/        main.go: wiring only
-internal/config/     PORT, TZ
+internal/config/     PORT, TZ, PUZZLES_DIR
 internal/server/     the HTTP handler (static files + game APIs)
 internal/puzzles/    daily puzzle file loader
 internal/games/<g>/  per-game rules (scoring etc.)
-puzzles/<game>/      one JSON file per day: YYYY-MM-DD.json
+puzzles/<game>/      one JSON file per day: YYYY-MM-DD.json (embedded by puzzles/embed.go)
 tools/               generators (tools/genpuzzles)
 web/                 embedded front end: *.html, css/, js/ (ES modules; pure logic in gtw-*.js)
 web/test/            node --test unit tests for the pure JS modules (not embedded)
@@ -25,7 +25,9 @@ docs/                security notes
 
 ## 3. Stack
 
-Go standard library `net/http` only (no framework); static files from `embed.FS`; vanilla JS modules, no build step. `PORT` (default 8080) and `TZ` (default America/New_York, decides "today's puzzle").
+Go standard library `net/http` only (no framework); static files from `embed.FS`; vanilla JS modules, no build step. `PORT` (default 8080) and `TZ` (default America/New_York, decides "today's puzzle"). `PUZZLES_DIR` reads puzzles from disk instead of the embedded copy.
+
+Deployment (M2): `make build` produces one static linux/amd64 binary, run by systemd on the Ubuntu Mac mini and exposed through Cloudflare Tunnel.
 
 ## 4. Rules for agents
 
@@ -46,4 +48,4 @@ Every PR runs `go vet`, `go test` and `node --test web/test/*.test.js` plus `gov
 
 ## 6. Milestones
 
-M1 Foundations + Guess the Word · M2 Deploy to the Mac mini · M3 Shared-screen games · M4 Rooms · M5 Room games · M6 Hub and polish · Later.
+M1 Foundations + Guess the Word · M2 Deploy to the Ubuntu Mac mini · M3 Shared-screen games · M4 Rooms · M5 Room games · M6 Hub and polish · Later.
