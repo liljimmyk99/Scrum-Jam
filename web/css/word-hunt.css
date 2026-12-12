@@ -1,0 +1,103 @@
+/* Word Hunt. The selected path is shown by color and by step numbers. */
+.hunt-board {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  flex: 1 1 18rem;
+  min-width: 0;
+  max-width: 26rem;
+}
+
+.hunt-word {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3.25rem;
+  min-width: 15rem;
+  max-width: 100%;
+  padding: 0 var(--space-4);
+  background: var(--color-highlight);
+  border: var(--border-width) solid var(--color-blue);
+  border-radius: var(--radius-md);
+  font-size: var(--text-xl);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  overflow-wrap: anywhere;
+}
+
+.hunt-word-empty {
+  color: var(--color-muted);
+  font-size: var(--text-base);
+}
+
+.hunt-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2);
+  width: 100%;
+}
+
+.hunt-tile {
+  position: relative;
+  aspect-ratio: 1;
+  font-size: var(--text-2xl);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.hunt-tile:disabled {
+  cursor: default;
+}
+
+.hunt-tile-on {
+  background: var(--color-blue);
+  border-color: var(--color-blue);
+  color: var(--color-on-accent);
+}
+
+.hunt-step {
+  position: absolute;
+  top: var(--space-1);
+  left: var(--space-2);
+  font-size: var(--text-sm);
+}
+
+.hunt-note {
+  min-height: var(--space-6);
+  color: var(--color-muted);
+  text-align: center;
+}
+
+.hunt-controls {
+  justify-content: center;
+}
+
+.hunt-list,
+.hunt-missed {
+  list-style: none;
+  padding: 0;
+}
+
+.hunt-list {
+  max-height: 20rem;
+  overflow-y: auto;
+}
+
+.hunt-list:empty {
+  display: none;
+}
+
+.hunt-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: var(--border-width) solid var(--color-border);
+}
+
+.hunt-missed {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+}
