@@ -1,0 +1,209 @@
+package server
+
+import (
+	"encoding/json"
+	"errors"
+	"io"
+	"net"
+	"net/http"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/liljimmyk99/Scrum-Jam/internal/games/guesstheword"
+	"github.com/liljimmyk99/Scrum-Jam/internal/puzzles"
+)
+
+// maxGuessBody caps a guess request body.
+const maxGuessBody = 1 << 10
+
+// Machine-readable error codes in {"error": ...}.
+const (
+	errBadDate     = "invalid_date"
+	errNotFound    = "not_found"
+	errMethod      = "method_not_allowed"
+	errMediaType   = "unsupported_media_type"
+	errTooLarge    = "body_too_large"
+	errBadJSON     = "invalid_json"
+	errBadGuess    = "invalid_guess"
+	errNotInList   = "not_in_word_list"
+	errBadAttempt  = "invalid_attempt"
+	errRateLimited = "rate_limited"
+	errInternal    = "internal_error"
+)
+
+type guessRequest struct {
+	Guess   string `json:"guess"`
+	Attempt *int   `json:"attempt"`
+}
+
+type guessResponse struct {
+	Result []guesstheword.Result `json:"result"`
+	Solved bool                  `json:"solved"`
+	Answer string                `json:"answer,omitempty"`
+}
+
+type infoResponse struct {
+	Date        string `json:"date"`
+	Length      int    `json:"length"`
+	MaxAttempts int    `json:"maxAttempts"`
+}
+
+func writeJSON(w http.ResponseWriter, status int, v any) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(v)
+}
+
+func writeErr(w http.ResponseWriter, status int, code string) {
+	writeJSON(w, status, map[string]string{"error": code})
+}
+
+func (s *Server) registerGuessTheWord(mux *http.ServeMux) {
+	if s.puzzles == nil {
+		return
+	}
+	base := "/api/" + guesstheword.Game + "/{date}"
+	mux.HandleFunc(base, s.limited(http.MethodGet, s.handleInfo))
+	mux.HandleFunc(base+"/guess", s.limited(http.MethodPost, s.handleGuess))
+}
+
+// clientIP is the host part of RemoteAddr. X-Forwarded-For is deliberately
+// not trusted (see docs/security.md).
+func clientIP(r *http.Request) string {
+	if host, _, err := net.SplitHostPort(r.RemoteAddr); err == nil {
+		return host
+	}
+	return r.RemoteAddr
+}
+
+// limited wraps h with the per-IP rate limit and a method check, both
+// answering in JSON.
+func (s *Server) limited(method string, h http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if ok, retry := s.limiter.Allow(clientIP(r)); !ok {
+			secs := int((retry + time.Second - 1) / time.Second)
+			if secs < 1 {
+				secs = 1
+			}
+			w.Header().Set("Retry-After", strconv.Itoa(secs))
+			writeErr(w, http.StatusTooManyRequests, errRateLimited)
+			return
+		}
+		if r.Method != method {
+			w.Header().Set("Allow", method)
+			writeErr(w, http.StatusMethodNotAllowed, errMethod)
+			return
+		}
+		h(w, r)
+	}
+}
+
+// puzzleFor validates the date, hides future days, and loads the puzzle. On
+// failure it has already written the response.
+func (s *Server) puzzleFor(w http.ResponseWriter, r *http.Request) (date string, p guesstheword.Puzzle, ok bool) {
+	date = r.PathValue("date")
+	if !puzzles.ValidDate(date) {
+		writeErr(w, http.StatusBadRequest, errBadDate)
+		return "", p, false
+	}
+	// ISO dates compare correctly as strings. Future days are 404 so
+	// tomorrow's answer cannot be probed.
+	if date > s.now().In(s.cfg.Location).Format("2006-01-02") {
+		writeErr(w, http.StatusNotFound, errNotFound)
+		return "", p, false
+	}
+	raw, err := s.puzzles.ForDate(guesstheword.Game, date)
+	if err != nil {
+		if errors.Is(err, puzzles.ErrNotFound) {
+			writeErr(w, http.StatusNotFound, errNotFound)
+		} else {
+			writeErr(w, http.StatusInternalServerError, errInternal)
+		}
+		return "", p, false
+	}
+	p, err = guesstheword.ParsePuzzle(raw)
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, errInternal)
+		return "", p, false
+	}
+	return date, p, true
+}
+
+func (s *Server) handleInfo(w http.ResponseWriter, r *http.Request) {
+	date, _, ok := s.puzzleFor(w, r)
+	if !ok {
+		return
+	}
+	writeJSON(w, http.StatusOK, infoResponse{Date: date, Length: guesstheword.WordLength, MaxAttempts: guesstheword.MaxAttempts})
+}
+
+func (s *Server) handleGuess(w http.ResponseWriter, r *http.Request) {
+	_, p, ok := s.puzzleFor(w, r)
+	if !ok {
+		return
+	}
+	ct := r.Header.Get("Content-Type")
+	if i := strings.IndexByte(ct, ';'); i >= 0 {
+		ct = ct[:i]
+	}
+	if strings.ToLower(strings.TrimSpace(ct)) != "application/json" {
+		writeErr(w, http.StatusUnsupportedMediaType, errMediaType)
+		return
+	}
+
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxGuessBody))
+	dec.DisallowUnknownFields()
+	var req guessRequest
+	if err := dec.Decode(&req); err != nil {
+		writeBodyErr(w, err)
+		return
+	}
+	if _, err := dec.Token(); err != io.EOF { // trailing data of any kind
+		if err == nil {
+			writeErr(w, http.StatusBadRequest, errBadJSON)
+		} else {
+			writeBodyErr(w, err)
+		}
+		return
+	}
+
+	attempt := 1 // omitted: never treated as the final attempt
+	if req.Attempt != nil {
+		attempt = *req.Attempt
+	}
+	if attempt < 1 || attempt > guesstheword.MaxAttempts {
+		writeErr(w, http.StatusBadRequest, errBadAttempt)
+		return
+	}
+	guess, err := guesstheword.CheckGuess(req.Guess)
+	switch {
+	case errors.Is(err, guesstheword.ErrInvalidGuess):
+		writeErr(w, http.StatusBadRequest, errBadGuess)
+		return
+	case errors.Is(err, guesstheword.ErrNotInList):
+		writeErr(w, http.StatusBadRequest, errNotInList)
+		return
+	case err != nil:
+		writeErr(w, http.StatusInternalServerError, errInternal)
+		return
+	}
+
+	res := guesstheword.Score(p.Answer, guess)
+	out := guessResponse{Result: res[:], Solved: guesstheword.Solved(res)}
+	if out.Solved || attempt == guesstheword.MaxAttempts {
+		out.Answer = p.Answer
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
+func writeBodyErr(w http.ResponseWriter, err error) {
+	var tooBig *http.MaxBytesError
+	if errors.As(err, &tooBig) {
+		writeErr(w, http.StatusRequestEntityTooLarge, errTooLarge)
+		return
+	}
+	writeErr(w, http.StatusBadRequest, errBadJSON)
+}
