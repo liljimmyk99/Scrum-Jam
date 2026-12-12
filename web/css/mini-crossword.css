@@ -1,0 +1,145 @@
+/* Mini Crossword. State is never color alone: the cursor has a thick border,
+   wrong squares an ✕, revealed squares a dashed border, solved clues a line. */
+.cw-board {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  flex: 1 1 18rem;
+  min-width: 0;
+  max-width: 30rem;
+}
+
+.cw-current {
+  display: flex;
+  gap: var(--space-3);
+  align-items: baseline;
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-tile);
+  border: var(--border-width) solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+
+.cw-num {
+  flex: none;
+  color: var(--color-muted);
+  font-family: var(--font-mono);
+}
+
+.cw-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-1);
+  width: 100%;
+  max-width: 25rem;
+}
+
+.cw-cell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1;
+  min-width: 0;
+  padding: 0;
+  background: var(--color-tile);
+  border: var(--focus-width) solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.cw-block {
+  background: var(--color-block);
+  border-color: var(--color-block);
+  cursor: default;
+}
+
+.cw-letter {
+  font-size: var(--text-2xl);
+}
+
+.cw-number {
+  position: absolute;
+  top: 0;
+  left: var(--space-1);
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  font-weight: 400;
+}
+
+.cw-active {
+  background: var(--color-active);
+}
+
+.cw-cursor {
+  background: var(--color-highlight);
+  border-color: var(--color-blue);
+  border-width: var(--space-1);
+}
+
+.cw-wrong .cw-letter {
+  color: var(--color-orange);
+}
+
+.cw-wrong::after {
+  content: "✕";
+  position: absolute;
+  right: var(--space-1);
+  bottom: 0;
+  color: var(--color-orange);
+  font-size: var(--text-base);
+}
+
+.cw-revealed {
+  border-style: dashed;
+  border-color: var(--color-purple);
+}
+
+.cw-note {
+  min-height: var(--space-5);
+}
+
+.cw-actions {
+  justify-content: center;
+}
+
+.cw-heading {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  text-transform: uppercase;
+}
+
+.cw-list {
+  list-style: none;
+  padding: 0;
+}
+
+.cw-clue {
+  display: flex;
+  gap: var(--space-3);
+  align-items: baseline;
+  width: 100%;
+  min-height: var(--touch-min);
+  padding: var(--space-2) var(--space-3);
+  background: transparent;
+  border: var(--border-width) solid transparent;
+  border-radius: var(--radius-md);
+  text-align: left;
+  cursor: pointer;
+}
+
+.cw-clue[aria-current="true"] {
+  background: var(--color-tile);
+  border-color: var(--color-blue);
+}
+
+.cw-solved .cw-text {
+  color: var(--color-muted);
+  text-decoration: line-through;
+}

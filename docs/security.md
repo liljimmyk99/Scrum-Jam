@@ -18,6 +18,7 @@ Every measure, where it lives, and what is planned. A change that adds, removes 
 | Every other game shares `GET /api/{game}/{date}` and `POST …/move`: game name looked up in a fixed registry, move body capped at 4 KiB, same content-type, single-value and unknown-field checks, rejection codes never echo input | `internal/server/games.go`, `internal/games` | `internal/server/games_test.go`, each game's tests |
 | Find the Theme: the server replays the action history, checks each word against the puzzle and chooses hint cells itself; words and positions are sent only once found, hinted (start cell) or given up (word lengths are public) | `internal/games/findthetheme` | `internal/games/findthetheme` tests |
 | Crack the Brackets: a guess counts only for a clue whose inner clues are solved; answers are sent only once solved or given up | `internal/games/crackthebrackets` | `internal/games/crackthebrackets` tests |
+| Mini Crossword: the grid sent must match the puzzle's shape and hold only A-Z or "."; the solution is sent only once solved or given up | `internal/games/minicrossword` | `internal/games/minicrossword` tests |
 | Dates validated with `puzzles.ValidDate`, paths built only by the loader; future dates are 404 so tomorrow's answer cannot be probed | `internal/server/guesstheword.go`, `internal/puzzles` | `guesstheword_test.go` |
 | Guess input validated (five letters A-Z, in the word list); JSON errors carry a code only, no internals, no guess content logged | `internal/games/guesstheword`, `internal/server/guesstheword.go` | `score_test.go`, `guesstheword_test.go` |
 | The answer is sent only when the guess solves the puzzle or the client reports the final attempt | `internal/server/guesstheword.go` | `guesstheword_test.go` |
@@ -34,6 +35,7 @@ Nothing outstanding.
 
 ## Accepted risks
 
+- **Checking and giving up reveal answers.** Mini Crossword says which squares are wrong, so a modified client can recover the grid by repeated checks; any game with a Give up or Finish button can be sent it from a fresh browser to read the answers, which can then be entered as if found. Accepted for a casual team game.
 - **Client-supplied move history.** Games that count mistakes or moves (Group the Words, Find the Theme's hints, Crack the Brackets) get the history from the browser and replay it. A client can leave moves out and get unlimited tries. Same trade-off as the attempt number below.
 - **The container can reach the network.** The app cannot see the server's loopback or files, but Docker lets it open connections out, including to services other apps publish on the LAN address.
 - **Client-supplied attempt number.** The server is stateless in M1, so the client reports `attempt` (1-6) and the answer is revealed on attempt 6 or when solved. A client can lie and read the answer after one guess. Acceptable for a casual team game; fixing it needs server-side sessions.
