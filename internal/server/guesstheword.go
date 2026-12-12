@@ -6,6 +6,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/netip"
 	"strconv"
 	"strings"
 	"time"
@@ -70,20 +71,47 @@ func (s *Server) registerGuessTheWord(mux *http.ServeMux) {
 	mux.HandleFunc(base+"/guess", s.limited(http.MethodPost, s.handleGuess))
 }
 
-// clientIP is the host part of RemoteAddr. X-Forwarded-For is deliberately
-// not trusted (see docs/security.md).
-func clientIP(r *http.Request) string {
-	if host, _, err := net.SplitHostPort(r.RemoteAddr); err == nil {
+// clientIP is the rate-limit key for the client. It is the TCP peer address,
+// except that with trustCloudflare and a loopback peer (cloudflared on this
+// host) it is the one valid CF-Connecting-IP value. No other forwarding header
+// is trusted (see docs/security.md). IPv6 clients are keyed by their /64,
+// since one client usually holds a whole /64.
+func clientIP(r *http.Request, trustCloudflare bool) string {
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		host = r.RemoteAddr
+	}
+	peer, err := netip.ParseAddr(host)
+	if err != nil {
 		return host
 	}
-	return r.RemoteAddr
+	if trustCloudflare && peer.Unmap().IsLoopback() {
+		if v := r.Header.Values("CF-Connecting-IP"); len(v) == 1 {
+			if addr, err := netip.ParseAddr(v[0]); err == nil && addr.Zone() == "" {
+				return rateKey(addr)
+			}
+		}
+	}
+	return rateKey(peer)
+}
+
+// rateKey is addr itself for IPv4 (including IPv4-mapped IPv6), and the /64
+// prefix for IPv6.
+func rateKey(addr netip.Addr) string {
+	addr = addr.Unmap()
+	if addr.Is4() {
+		return addr.String()
+	}
+	// Prefix drops any zone; it cannot fail for 64 bits of an IPv6 address.
+	p, _ := addr.Prefix(64)
+	return p.String()
 }
 
 // limited wraps h with the per-IP rate limit and a method check, both
 // answering in JSON.
 func (s *Server) limited(method string, h http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if ok, retry := s.limiter.Allow(clientIP(r)); !ok {
+		if ok, retry := s.limiter.Allow(clientIP(r, s.cfg.TrustCloudflare)); !ok {
 			secs := int((retry + time.Second - 1) / time.Second)
 			if secs < 1 {
 				secs = 1
