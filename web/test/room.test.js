@@ -6,8 +6,11 @@ import {
   endNotice,
   highlightLines,
   initial,
+  joinCopy,
+  nameStore,
   parseCode,
   parseRoute,
+  peopleIn,
   tokenStore,
   viewKey,
 } from "../js/room-logic.js";
@@ -73,8 +76,36 @@ test("announcements", () => {
   assert.deepEqual(announcements(a, snap("round", a.players)), ["The round has started."]);
 });
 
+test("a rename of your own is announced", () => {
+  const a = snap("lobby", [player("p2", "Sam")]);
+  const b = { ...a, you: { id: "p2", name: "Sammy" } };
+  assert.deepEqual(announcements(a, b), ["Your name is now Sammy."]);
+});
+
+test("the last name used is remembered", () => {
+  const m = new Map();
+  const storage = { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => void m.set(k, v) };
+  assert.equal(nameStore(storage).get(), "");
+  nameStore(storage).set("Priya");
+  assert.equal(nameStore(storage).get(), "Priya");
+  nameStore(null).set("Priya");
+  assert.equal(nameStore(null).get(), "");
+});
+
+test("what the join screen says", () => {
+  assert.equal(peopleIn(1), "1 person already in");
+  assert.equal(peopleIn(4), "4 people already in");
+  assert.deepEqual(joinCopy({ host: "Jo", phase: "lobby" }), { invite: "Jo invited you to", action: "Join the room", note: "" });
+  assert.equal(joinCopy({ phase: "lobby" }).invite, "You are invited to");
+  assert.equal(joinCopy({ host: "Jo", phase: "round" }).action, "Join and watch");
+  assert.match(joinCopy({ host: "Jo", phase: "results" }).note, /next one/);
+});
+
 test("a new view per lobby, round and result", () => {
-  assert.equal(viewKey(snap("lobby", [])), "lobby:tap");
+  assert.equal(viewKey(snap("lobby", [])), "lobby:tap:guest");
+  const host = snap("lobby", []);
+  host.you.host = true;
+  assert.equal(viewKey(host), "lobby:tap:host");
   assert.notEqual(viewKey(snap("round", [])), viewKey(snap("results", [])));
 });
 

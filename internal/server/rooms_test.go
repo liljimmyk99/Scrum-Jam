@@ -182,7 +182,7 @@ func TestRoomRoutes(t *testing.T) {
 		t.Errorf("games: %s", body)
 	}
 	res, body := get("/api/rooms/" + seat.Code)
-	if res.StatusCode != 200 || !strings.Contains(body, `"players":["Ann"]`) || strings.Contains(body, seat.Token) {
+	if res.StatusCode != 200 || !strings.Contains(body, `"host":"Ann","players":["Ann"]`) || strings.Contains(body, seat.Token) {
 		t.Errorf("lookup: %d %s", res.StatusCode, body)
 	}
 	if res, body := get("/api/rooms/ZZZZZZZ"); res.StatusCode != 404 || !strings.Contains(body, "room_not_found") {

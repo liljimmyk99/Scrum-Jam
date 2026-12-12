@@ -39,7 +39,7 @@
 //	POST /api/rooms              {"game":slug,"name":string}
 //	     201 Seat. name is optional here (default "Host").
 //	GET  /api/rooms/{code}
-//	     200 {"code","phase","game":GameInfo,"players":[name,...],"full":bool}
+//	     200 {"code","phase","game":GameInfo,"host":name,"players":[name,...],"full":bool}
 //	POST /api/rooms/{code}/join  {"name":string}
 //	     200 Seat
 //	GET  /api/rooms/{code}/ws    WebSocket, same origin only

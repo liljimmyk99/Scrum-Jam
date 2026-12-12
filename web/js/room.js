@@ -1,6 +1,6 @@
 // The room page: /room.html?game=slug creates a room, /r/{code} is in one.
 // This file decides which view to show; the views are in room-views/.
-import { announcements, endNotice, parseRoute, ROOM_MESSAGES, tokenStore, viewKey } from "./room-logic.js";
+import { announcements, endNotice, nameStore, parseRoute, ROOM_MESSAGES, tokenStore, viewKey } from "./room-logic.js";
 import { connectRoom, socketURL } from "./room-socket.js";
 import { createView, joinView } from "./room-views/entry.js";
 import { createFrame } from "./room-views/frame.js";
@@ -8,12 +8,15 @@ import { lobbyView } from "./room-views/lobby.js";
 import { noticeView } from "./room-views/notice.js";
 import { resultsView } from "./room-views/results.js";
 import { roundView } from "./room-views/round.js";
+import { waitingView } from "./room-views/waiting.js";
 import { ApiError, request } from "./shared/api.js";
 import { errorMessage } from "./shared/format.js";
+import { getStorage } from "./shared/storage.js";
 import { el } from "./shared/widgets.js";
 
 const frame = createFrame(document.getElementById("room"));
 const tokens = tokenStore(sessionOrNull());
+const names = nameStore(getStorage());
 let messages = { ...ROOM_MESSAGES };
 let conn = null; // the one connection; older ones are closed, silently
 
@@ -57,12 +60,13 @@ async function startCreate(slug) {
   frame.show(
     createView(game, async (name) => {
       const seat = await post("/api/rooms", { game: slug, name });
+      names.set(name);
       tokens.set(seat.code, seat.token);
       // Stay on this page (an unconnected seat is soon freed), but show the
       // link's address, so a reload comes back here.
       history.replaceState(null, "", `/r/${seat.code}`);
       enter(seat.code);
-    }),
+    }, names.get()),
   );
 }
 
@@ -76,16 +80,24 @@ async function startJoin(code) {
   }
   frame.setTitle(summary.game.title, "Room link");
   if (summary.full) {
-    frame.show(noticeView({ title: "This room is full", action: { label: "Try again", run: () => startJoin(code) } }));
+    const text = "Every seat is taken. If someone leaves, you can join.";
+    frame.show(noticeView({ title: "This room is full", text, action: { label: "Try again", run: () => startJoin(code) } }));
     return;
   }
-  frame.show(
-    joinView(summary, async (name) => {
-      const seat = await post(`/api/rooms/${code}/join`, { name });
-      tokens.set(code, seat.token);
-      enter(code);
-    }),
-  );
+  const join = async (name) => {
+    let seat;
+    try {
+      seat = await post(`/api/rooms/${code}/join`, { name });
+    } catch (err) {
+      // It filled up or ended since the lookup: say so on its own screen.
+      if (err.code === "room_full" || err.code === "room_not_found") startJoin(code);
+      throw err;
+    }
+    names.set(name);
+    tokens.set(code, seat.token);
+    enter(code);
+  };
+  frame.show(joinView(summary, join, names.get()));
 }
 
 /** A lookup that failed, as a notice. */
@@ -105,13 +117,23 @@ function enter(code) {
   let key = "";
   let view = null;
 
+  /** False if the message could not be sent. */
   const send = (message) => {
     frame.showError("");
-    if (!conn.send(message)) showCode("network");
+    const sent = conn.send(message);
+    if (!sent) showCode("network");
+    return sent;
+  };
+  const rename = (name) => {
+    const sent = send({ type: "rename", name });
+    if (sent) names.set(name);
+    return sent;
   };
 
   const build = (state) => {
-    if (state.phase === "lobby") return lobbyView({ link, start: () => send({ type: "start" }) });
+    if (state.phase === "lobby") {
+      return state.you.host ? lobbyView({ link, start: () => send({ type: "start" }) }) : waitingView({ rename });
+    }
     if (state.phase === "results") return resultsView();
     return roundView({
       slug: state.game.slug,

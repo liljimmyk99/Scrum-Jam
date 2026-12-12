@@ -64,6 +64,47 @@ export function tokenStore(storage) {
   };
 }
 
+const NAME_KEY = "scrumjam:name";
+
+/**
+ * The name this player last used, to fill in the next name field. `storage` is
+ * localStorage, or null if it is unusable.
+ */
+export function nameStore(storage) {
+  return {
+    get() {
+      try {
+        return (storage.getItem(NAME_KEY) || "").slice(0, 20);
+      } catch {
+        return "";
+      }
+    },
+    set(name) {
+      try {
+        storage.setItem(NAME_KEY, name);
+      } catch {
+        // not remembered
+      }
+    },
+  };
+}
+
+export function peopleIn(n) {
+  return `${n} ${n === 1 ? "person" : "people"} already in`;
+}
+
+/** The Join screen's words, from the GET /api/rooms/{code} body. */
+export function joinCopy({ host, phase }) {
+  const invite = host ? `${host} invited you to` : "You are invited to";
+  if (phase === "round") {
+    return { invite, action: "Join and watch", note: "A round is under way. You can watch it now and play in the next one." };
+  }
+  if (phase === "results") {
+    return { invite, action: "Join the room", note: "A round has just finished. Join now to play in the next one." };
+  }
+  return { invite, action: "Join the room", note: "" };
+}
+
 export const ROOM_MESSAGES = {
   unknown_game: "That game is not available.",
   invalid_name: "Enter a name of 1 to 20 characters.",
@@ -129,6 +170,7 @@ export function announcements(prev, next) {
   const after = new Set(next.players.map((p) => p.id));
   for (const p of next.players) if (!before.has(p.id)) out.push(`${p.name} joined.`);
   for (const p of prev.players) if (!after.has(p.id)) out.push(`${p.name} left.`);
+  if (prev.you.name !== next.you.name) out.push(`Your name is now ${next.you.name}.`);
   const oldHost = prev.players.find((p) => p.host);
   const newHost = next.players.find((p) => p.host);
   if (oldHost && newHost && oldHost.id !== newHost.id) {
@@ -153,5 +195,7 @@ export function highlightLines(results) {
 
 /** Which view a snapshot belongs to; a new key means a fresh view. */
 export function viewKey(state) {
-  return state.phase === "lobby" ? `lobby:${state.game.slug}` : `${state.phase}:${state.game.slug}:${state.round}`;
+  // The host has the lobby and everyone else the waiting screen.
+  if (state.phase === "lobby") return `lobby:${state.game.slug}:${state.you.host ? "host" : "guest"}`;
+  return `${state.phase}:${state.game.slug}:${state.round}`;
 }

@@ -1,10 +1,11 @@
-// The lobby: the link to share, who is in, how the game plays and, for the
-// host, Start. Built once and then patched, so focus survives each snapshot.
-import { avatarIndex, hostName, initial } from "../room-logic.js";
+// The host's lobby: the link to share, who is in, how the game plays and Start.
+// Built once and then patched, so focus survives each snapshot. Everyone else
+// gets waiting.js.
+import { avatarIndex, initial } from "../room-logic.js";
 import { button, el, wireCopy } from "../shared/widgets.js";
 
-/** One row of the player list, shared with later screens. */
-function playerRow(player, you) {
+/** One row of the player list, shared with the waiting screen. */
+export function playerRow(player, you) {
   const row = el("li", "room-player");
   const avatar = el("span", `room-avatar room-avatar-${avatarIndex(player.id)}`, initial(player.name));
   avatar.setAttribute("aria-hidden", "true");
@@ -74,11 +75,8 @@ export function lobbyView({ link, start }) {
         steps.textContent = "";
         for (const step of state.game.howTo) steps.appendChild(el("li", "", step));
       }
-      startButton.hidden = !state.you.host;
       startButton.disabled = !state.canStart;
-      note.textContent = state.you.host
-        ? `Needs at least ${state.game.minPlayers} players. Only the host can start.`
-        : `Waiting for ${hostName(state)} to start the round. Keep this tab open.`;
+      note.textContent = `Needs at least ${state.game.minPlayers} players. Only the host can start.`;
     },
   };
 }

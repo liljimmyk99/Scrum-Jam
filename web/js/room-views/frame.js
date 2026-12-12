@@ -2,7 +2,8 @@
 // announcements and the area views are swapped into. Text only goes through
 // textContent.
 //
-// A view is {node, heading, update?(state), destroy?()}.
+// A view is {node, heading, bare?, update?(state), destroy?()}. A bare view
+// brings its own top bar, so the frame's header is hidden.
 import { el } from "../shared/widgets.js";
 
 export function createFrame(main) {
@@ -50,6 +51,7 @@ export function createFrame(main) {
       current?.destroy?.();
       current = view;
       error.textContent = "";
+      header.hidden = Boolean(view.bare);
       area.textContent = "";
       area.appendChild(view.node);
       if (!first && view.heading) {

@@ -102,6 +102,7 @@ type Summary struct {
 	Code    string   `json:"code"`
 	Phase   Phase    `json:"phase"`
 	Game    Info     `json:"game"`
+	Host    string   `json:"host"` // the host's name, also among Players
 	Players []string `json:"players"`
 	Full    bool     `json:"full"`
 }
@@ -208,6 +209,9 @@ func (h *Hub) Lookup(code string) (Summary, error) {
 	sum := Summary{Code: r.code, Phase: r.phase, Game: info(r.game), Players: []string{}, Full: len(r.seats) >= MaxPlayers}
 	for _, s := range r.seats {
 		sum.Players = append(sum.Players, s.name)
+		if s.id == r.hostID {
+			sum.Host = s.name
+		}
 	}
 	return sum, nil
 }
