@@ -1,0 +1,52 @@
+# Scrum Jam on the server (docs/deploy.md):
+#   docker compose up -d --build
+# The tunnel starts too once .env holds COMPOSE_PROFILES=tunnel.
+name: scrumjam
+
+x-hardening: &hardening
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  logging:
+    driver: json-file
+    options: {max-size: 10m, max-file: "3"}
+
+services:
+  scrumjam:
+    <<: *hardening
+    build: .
+    image: scrumjam:local
+    environment:
+      TZ: America/New_York
+      # Rate limit by CF-Connecting-IP, only from the tunnel container below.
+      TRUST_CLOUDFLARE: "1"
+      TRUSTED_PROXY: 172.30.83.2
+    ports:
+      - "127.0.0.1:8380:8080" # the server itself only; the public comes through the tunnel
+    networks:
+      default: {ipv4_address: 172.30.83.3}
+    # The mini is shared: a flood here must not starve the other apps.
+    mem_limit: 256m
+    pids_limit: 128
+    cpus: 0.5
+
+  cloudflared:
+    <<: *hardening
+    profiles: [tunnel]
+    image: cloudflare/cloudflared:2026.12.0@sha256:cfe98613e211b393c5dd7dfd7adc4d302a16d87d7601b5f193edf343cc1e0254
+    command: tunnel --no-autoupdate --config /etc/cloudflared/config.yml run
+    depends_on: [scrumjam]
+    volumes:
+      - ${CLOUDFLARED_DIR:-/etc/cloudflared}:/etc/cloudflared:ro
+    networks:
+      default: {ipv4_address: 172.30.83.2}
+    mem_limit: 256m
+    pids_limit: 128
+
+# A network of its own, with fixed addresses so the app can name the tunnel.
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.30.83.0/24

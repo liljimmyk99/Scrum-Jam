@@ -3,6 +3,7 @@ package server
 import (
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
 	"strings"
 	"testing"
 	"time"
@@ -52,10 +53,28 @@ func TestClientIP(t *testing.T) {
 			for _, v := range tc.header {
 				r.Header.Add("CF-Connecting-IP", v)
 			}
-			if got := clientIP(r, tc.trust); got != tc.want {
+			if got := clientIP(r, tc.trust, netip.Addr{}); got != tc.want {
 				t.Fatalf("got %q, want %q", got, tc.want)
 			}
 		})
+	}
+}
+
+// With TRUSTED_PROXY set, only that peer is trusted, not even loopback.
+func TestClientIPTrustedProxy(t *testing.T) {
+	proxy := netip.MustParseAddr("172.30.83.2")
+	for remote, want := range map[string]string{
+		"172.30.83.2:5000":          "203.0.113.9",
+		"[::ffff:172.30.83.2]:5000": "203.0.113.9",
+		"172.30.83.1:5000":          "172.30.83.1",
+		"127.0.0.1:5000":            "127.0.0.1",
+	} {
+		r := httptest.NewRequest("GET", "/", nil)
+		r.RemoteAddr = remote
+		r.Header.Set("CF-Connecting-IP", "203.0.113.9")
+		if got := clientIP(r, true, proxy); got != want {
+			t.Errorf("%s: got %q, want %q", remote, got, want)
+		}
 	}
 }
 

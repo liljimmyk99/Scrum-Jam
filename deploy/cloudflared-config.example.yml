@@ -4,10 +4,10 @@
 tunnel: <TUNNEL-UUID>
 credentials-file: /etc/cloudflared/<TUNNEL-UUID>.json
 
-# Straight to Scrum Jam, never through the LAN edge proxy: no public route may
-# lead near the other apps on this host. Use 127.0.0.1, not "localhost" (which
-# may resolve to ::1, where nothing listens). The catch-all must stay last.
+# Straight to the Scrum Jam container (compose.yaml), never through the LAN edge
+# proxy: no public route may lead near the other apps on this host. The
+# catch-all must stay last.
 ingress:
   - hostname: scrumjam.example.com
-    service: http://127.0.0.1:8380
+    service: http://scrumjam:8080
   - service: http_status:404

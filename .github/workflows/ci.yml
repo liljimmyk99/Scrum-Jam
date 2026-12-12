@@ -12,7 +12,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   go:
-    name: Go (vet, test, build)
+    name: Go (vet, test)
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -23,7 +23,14 @@ jobs:
           check-latest: true
       - run: go vet ./...
       - run: go test ./...
-      - run: make build
+  docker:
+    name: Docker (build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker compose --profile tunnel config -q
+      - run: docker compose build scrumjam
   web:
     name: Web (node tests)
     runs-on: ubuntu-latest

@@ -20,9 +20,12 @@ type Config struct {
 	// empty (use the embedded files).
 	PuzzlesDir string
 	// TrustCloudflare is TRUST_CLOUDFLARE=1: take the client IP used for rate
-	// limiting from CF-Connecting-IP when the connection comes from loopback
-	// (cloudflared); default off.
+	// limiting from CF-Connecting-IP when the connection comes from cloudflared
+	// (TrustedProxy); default off.
 	TrustCloudflare bool
+	// TrustedProxy is TRUSTED_PROXY, the one address cloudflared connects from;
+	// unset (the zero Addr) means any loopback address.
+	TrustedProxy netip.Addr
 }
 
 // FromEnv builds a Config from getenv (os.Getenv in production).
@@ -52,5 +55,12 @@ func FromEnv(getenv func(string) string) (Config, error) {
 	if trust != "" && trust != "0" && trust != "1" {
 		return Config{}, fmt.Errorf("TRUST_CLOUDFLARE must be 0 or 1")
 	}
-	return Config{Host: host, Port: port, Location: loc, PuzzlesDir: getenv("PUZZLES_DIR"), TrustCloudflare: trust == "1"}, nil
+	var proxy netip.Addr
+	if v := getenv("TRUSTED_PROXY"); v != "" {
+		if proxy, err = netip.ParseAddr(v); err != nil || proxy.Zone() != "" {
+			return Config{}, fmt.Errorf("TRUSTED_PROXY must be an IP address")
+		}
+		proxy = proxy.Unmap()
+	}
+	return Config{Host: host, Port: port, Location: loc, PuzzlesDir: getenv("PUZZLES_DIR"), TrustCloudflare: trust == "1", TrustedProxy: proxy}, nil
 }
