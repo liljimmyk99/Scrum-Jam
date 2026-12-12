@@ -1,64 +1,70 @@
 # Deploy
 
-Scrum Jam runs on the Ubuntu Server mini (amd64) as the systemd service `scrumjam`, listening on `127.0.0.1:8380` only. It is one static binary: it needs no Go, Docker or `/srv` on the server, so it comes back after a reboot without `/srv` being unlocked.
+Scrum Jam runs on the Ubuntu Server mini (amd64) with Docker Compose ([compose.yaml](../compose.yaml)): the app in an empty image, and `cloudflared` beside it for public access. The server needs Docker, the Compose plugin and git; nothing needs Go.
 
-| On the server | Path |
-|---|---|
-| Binary (and the one before it) | `/usr/local/bin/scrumjam` (`scrumjam.prev`) |
-| Unit | `/etc/systemd/system/scrumjam.service` |
-| Tunnel config and credential (root only, see Public access) | `/etc/cloudflared/` |
-
-The binary and unit come from this repo and are overwritten by every deploy, so change `deploy/scrumjam.service` here, not on the server. For a local override use `sudo systemctl edit scrumjam`.
+The containers restart at boot by themselves. Keep the checkout and `/etc/cloudflared` on the OS disk, not under `/srv`, so the site comes back without `/srv` being unlocked.
 
 ## First install
 
-Needs Go (the version in `go.mod`) on your machine, and SSH access to the server as a user who can `sudo`. The server needs `curl`, and port 8380 must be free (`sudo ss -ltnp 'sport = :8380'` prints only a header).
+On the server. Port 8380 must be free (`sudo ss -ltnp 'sport = :8380'` prints only a header), and no other Docker network may use `172.30.83.0/24`.
 
 ```bash
-make deploy SSH_HOST=macmini
+git clone https://github.com/liljimmyk99/Scrum-Jam.git
 ```
 
-This builds, copies the binary, unit and `deploy/install.sh` to a fresh temporary directory on the server, runs the script with `sudo` (it may ask for your password) and removes the directory. The script enables the service at boot, restarts it and fails if `http://127.0.0.1:8380/healthz` does not answer.
+```bash
+cd Scrum-Jam && docker compose up -d --build
+```
+
+```bash
+curl http://127.0.0.1:8380/healthz
+```
 
 The port is reachable only from the server itself. To try it from your machine, run `ssh -L 8380:127.0.0.1:8380 macmini` and open <http://localhost:8380>.
 
 ## Updating
 
-Pull the new code and run the same command. New or changed puzzles are inside the binary, so they need a deploy too. The restart takes a few seconds.
+In the checkout on the server:
+
+```bash
+git pull && docker compose up -d --build
+```
+
+New or changed puzzles are inside the image, so they need this too.
 
 ## Status and logs
 
-On the server:
-
 ```bash
-systemctl status scrumjam
-journalctl -u scrumjam              # all logs; add -f to follow, -b for this boot
-curl http://127.0.0.1:8380/healthz
-ss -ltn 'sport = :8380'             # must show 127.0.0.1 only
-sudo systemctl restart scrumjam
+docker compose ps
+docker compose logs scrumjam        # add -f to follow
+docker compose restart scrumjam
 ```
 
-The service restarts 5 seconds after any exit and never gives up, so a crash loop shows as repeated entries in the journal.
+Both containers restart after any exit, so a crash loop shows as `Restarting` in `ps`.
 
 ## Rollback
 
-When a deploy replaces a healthy binary, that one is kept (one step only, binary only). On the server:
+Check out the older commit and build it again:
 
 ```bash
-sudo install -m 0755 /usr/local/bin/scrumjam.prev /usr/local/bin/scrumjam
-sudo systemctl restart scrumjam
+git checkout <commit> && docker compose up -d --build
 ```
 
-To go back further, or to undo a unit change, check out the older commit and `make deploy` again.
+`git checkout master` returns to the latest.
 
 ## Reboot check
 
-After the first install, reboot the server and, without unlocking `/srv`:
+After the first install, reboot the server and, without unlocking `/srv`, check `docker compose ps` and `curl http://127.0.0.1:8380/healthz`.
+
+## Replacing the systemd service
+
+Only if the earlier `make deploy` install was run on this server:
 
 ```bash
-systemctl is-enabled scrumjam       # enabled
-systemctl is-active scrumjam        # active
-curl http://127.0.0.1:8380/healthz
+sudo systemctl disable --now scrumjam
+sudo rm /etc/systemd/system/scrumjam.service /usr/local/bin/scrumjam
+sudo rm -f /usr/local/bin/scrumjam.prev
+sudo systemctl daemon-reload
 ```
 
 ## Public access
@@ -66,7 +72,7 @@ curl http://127.0.0.1:8380/healthz
 The site is published with a Cloudflare Tunnel: `cloudflared` on the server makes outbound connections to Cloudflare, which terminates TLS. No router port is opened.
 
 ```
-browser --HTTPS--> Cloudflare --tunnel--> cloudflared --HTTP--> 127.0.0.1:8380 (scrumjam)
+browser --HTTPS--> Cloudflare --tunnel--> cloudflared --HTTP--> scrumjam:8080   (both containers)
 ```
 
 `cloudflared` goes straight to Scrum Jam, **not** through the LAN-only Caddy edge proxy, so no public route leads near the other apps on the server. Its one ingress rule is this hostname; everything else gets 404. Keep it that way: do not add other services, private network routes or WARP routing to this tunnel.
@@ -76,75 +82,65 @@ Below, replace `scrumjam.example.com` with the real hostname. Commands run on th
 ### 1. Before you start
 
 - A domain that is active on Cloudflare (added to your account, nameservers pointing at Cloudflare). Turn on two-factor authentication for that account: whoever controls it controls the public site.
-- Scrum Jam deployed and healthy (`make deploy`). The unit sets `TRUST_CLOUDFLARE=1` so the rate limit sees each visitor's address; `journalctl -u scrumjam` shows `"trustCloudflare":true`.
+- Scrum Jam running and healthy (above). `compose.yaml` sets `TRUST_CLOUDFLARE=1` and `TRUSTED_PROXY` so the rate limit sees each visitor's address; `docker compose logs scrumjam` shows `"trustCloudflare":true`.
 - Set the Cloudflare settings in [step 7](#7-cloudflare-settings) before sharing the address.
 
-### 2. Install cloudflared
+### 2. Get cloudflared
 
-From Cloudflare's apt repository ([pkg.cloudflare.com](https://pkg.cloudflare.com/)):
+Nothing to install: the commands below run it from its image. In the checkout on the server:
 
 ```bash
-sudo mkdir -p --mode=0755 /usr/share/keyrings
-curl -fsSL https://pkg.cloudflare.com/cloudflare-main.gpg | sudo tee /usr/share/keyrings/cloudflare-main.gpg >/dev/null
-echo 'deb [signed-by=/usr/share/keyrings/cloudflare-main.gpg] https://pkg.cloudflare.com/cloudflared any main' | sudo tee /etc/apt/sources.list.d/cloudflared.list
-sudo apt-get update && sudo apt-get install cloudflared
+mkdir -p ~/.cloudflared
+cf() { docker run --rm -it --user "$(id -u):$(id -g)" -v "$HOME/.cloudflared:/home/nonroot/.cloudflared" cloudflare/cloudflared:2026.12.0 "$@"; }
 ```
+
+`cf` lasts for this shell session; define it again if you log out.
 
 ### 3. Log in and create the tunnel
 
-Run these as your normal user, not with `sudo`:
-
 ```bash
-cloudflared tunnel login             # open the printed URL in a browser and pick the domain
-cloudflared tunnel create scrumjam   # prints the tunnel UUID
+cf tunnel login             # open the printed URL in a browser and pick the domain
+cf tunnel create scrumjam   # prints the tunnel UUID
 ```
 
 `login` saves `~/.cloudflared/cert.pem`, which can manage **every** tunnel in the account. `create` writes `~/.cloudflared/<TUNNEL-UUID>.json`, which can only run this one tunnel.
 
 ### 4. Config and credential
 
-From your machine, in the repo:
-
-```bash
-scp deploy/cloudflared-config.example.yml macmini:
-```
-
-On the server, with the UUID from step 3:
+With the UUID from step 3. The container runs as user 65532, which must own the files:
 
 ```bash
 UUID=<TUNNEL-UUID>
 NAME=scrumjam.example.com   # the real hostname
-sudo install -d -m 0700 /etc/cloudflared
-sudo install -m 0600 ~/cloudflared-config.example.yml /etc/cloudflared/config.yml
-sudo install -m 0600 ~/.cloudflared/$UUID.json /etc/cloudflared/$UUID.json
+sudo install -d -m 0700 -o 65532 -g 65532 /etc/cloudflared
+sudo install -m 0600 -o 65532 -g 65532 deploy/cloudflared-config.example.yml /etc/cloudflared/config.yml
+sudo install -m 0600 -o 65532 -g 65532 ~/.cloudflared/$UUID.json /etc/cloudflared/$UUID.json
 sudo sed -i "s/<TUNNEL-UUID>/$UUID/g; s/scrumjam\.example\.com/$NAME/" /etc/cloudflared/config.yml
-rm ~/cloudflared-config.example.yml ~/.cloudflared/$UUID.json
-sudo cloudflared tunnel --config /etc/cloudflared/config.yml ingress validate
-sudo cloudflared tunnel --config /etc/cloudflared/config.yml ingress rule https://$NAME   # matches the 127.0.0.1:8380 rule
+rm ~/.cloudflared/$UUID.json
+docker compose run --rm --no-deps cloudflared tunnel --config /etc/cloudflared/config.yml ingress validate
+docker compose run --rm --no-deps cloudflared tunnel --config /etc/cloudflared/config.yml ingress rule https://$NAME   # matches the scrumjam:8080 rule
 ```
-
-The service address is `127.0.0.1`, not `localhost`: the app listens on IPv4 loopback only, and `localhost` may resolve to `::1`.
 
 ### 5. DNS route
 
 ```bash
-cloudflared tunnel route dns scrumjam scrumjam.example.com
+cf tunnel route dns scrumjam $NAME
 rm ~/.cloudflared/cert.pem
 ```
 
-This creates a proxied CNAME to the tunnel. Running the tunnel does not need `cert.pem`, so do not leave an account-wide credential on the server; `cloudflared tunnel login` gets a new one when needed.
+This creates a proxied CNAME to the tunnel. Running the tunnel does not need `cert.pem`, so do not leave an account-wide credential on the server; `cf tunnel login` gets a new one when needed.
 
-### 6. Run it as a service
+### 6. Start the tunnel
+
+`COMPOSE_PROFILES=tunnel` in the checkout's `.env` makes every `docker compose` command include it:
 
 ```bash
-sudo cloudflared --config /etc/cloudflared/config.yml service install --no-update-service
-sudo systemctl enable --now cloudflared
-systemctl is-enabled cloudflared     # enabled
-systemctl status cloudflared
-journalctl -u cloudflared -n 30      # look for registered tunnel connections
+echo 'COMPOSE_PROFILES=tunnel' >> .env
+docker compose up -d
+docker compose logs cloudflared    # look for registered tunnel connections
 ```
 
-`--no-update-service` leaves out cloudflared's self-update timer: apt manages this install. After editing `/etc/cloudflared/config.yml`, validate it and `sudo systemctl restart cloudflared`.
+After editing `/etc/cloudflared/config.yml`, validate it and `docker compose restart cloudflared`.
 
 ### 7. Cloudflare settings
 
@@ -194,27 +190,21 @@ Check that the rate limit is per visitor. Run this on one network until it print
 for i in $(seq 1 15); do curl -s -o /dev/null -w '%{http_code}\n' https://$H/api/guess-the-word/$(date +%F); done
 ```
 
-Finally reboot the server and, without unlocking `/srv`, check `systemctl is-active scrumjam cloudflared` and `curl https://$H/healthz`.
+Finally reboot the server and, without unlocking `/srv`, check `docker compose ps` and `curl https://$H/healthz`.
 
 ### 9. WebSocket check
 
-Room games will need WebSockets, and the app has none yet. `tools/wscheck` is a test server that accepts one upgrade, sends a text frame and closes. It stands in for Scrum Jam on port 8380 for a minute; it is never deployed with the app.
+Room games will need WebSockets, and the app has none yet. `tools/wscheck` is a test server that accepts one upgrade, sends a text frame and closes. It stands in for the Scrum Jam container for a minute; it is not part of the app's image.
 
-On your machine:
-
-```bash
-CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -o bin/wscheck ./tools/wscheck
-scp bin/wscheck macmini:
-```
-
-On the server (the site is down until you start it again):
+In the checkout on the server (the site is down until you start it again):
 
 ```bash
-sudo systemctl stop scrumjam
-./wscheck                    # listens on 127.0.0.1:8380; Ctrl-C when done
+docker build --target wscheck -t scrumjam-wscheck .
+docker compose stop scrumjam
+docker run --rm --init --network scrumjam_default --network-alias scrumjam scrumjam-wscheck -addr 0.0.0.0:8080
 ```
 
-From outside (`--http1.1` is required, the upgrade does not exist in HTTP/2):
+Ctrl-C when done. From outside (`--http1.1` is required, the upgrade does not exist in HTTP/2):
 
 ```bash
 curl -i --http1.1 --max-time 10 --output - \
@@ -226,34 +216,28 @@ curl -i --http1.1 --max-time 10 --output - \
 Expect `HTTP/1.1 101 Switching Protocols`, `Sec-WebSocket-Accept: s3pPLMBiTxaQ9kYGzzhZRbK+xOo=` and the text `wscheck ok`. Then, on the server, Ctrl-C and:
 
 ```bash
-sudo systemctl start scrumjam
-rm ~/wscheck
+docker compose start scrumjam
+docker image rm scrumjam-wscheck
 curl http://127.0.0.1:8380/healthz
 ```
 
 ### Updating cloudflared
 
-`cloudflared` is not covered by `make deploy` or Dependabot. Update it now and then:
-
-```bash
-sudo apt-get update && sudo apt-get install --only-upgrade cloudflared
-sudo systemctl restart cloudflared
-```
+The version is pinned in `compose.yaml`; Dependabot proposes newer ones. After merging one, `git pull && docker compose up -d`.
 
 ### Taking it offline, revoking and deleting
 
-To take the site off the internet at once: `sudo systemctl disable --now cloudflared`. The LAN side and the app keep running.
+To take the site off the internet at once: `docker compose stop cloudflared`. The app keeps running. To keep it off across later `up` commands, also remove the `COMPOSE_PROFILES` line from `.env`.
 
-To delete the tunnel for good (which also makes its credential useless, for instance after it leaked):
+To delete the tunnel for good (which also makes its credential useless, for instance after it leaked), with `cf` from step 2:
 
 ```bash
-sudo systemctl stop cloudflared
-sudo cloudflared service uninstall
-cloudflared tunnel login                  # a new cert.pem
-cloudflared tunnel cleanup scrumjam       # drop leftover connections
-cloudflared tunnel delete scrumjam
+docker compose rm -sf cloudflared
+cf tunnel login                  # a new cert.pem
+cf tunnel cleanup scrumjam       # drop leftover connections
+cf tunnel delete scrumjam
 rm ~/.cloudflared/cert.pem
 sudo rm -r /etc/cloudflared
 ```
 
-If the server is lost or compromised, run the `login`, `cleanup` and `delete` commands from another machine with `cloudflared`. Then, in the dashboard, delete the hostname's CNAME under DNS > Records (deleting the tunnel does not remove it), and delete the Cloudflare Tunnel API token under My Profile > API Tokens to revoke the `cert.pem` tokens.
+If the server is lost or compromised, run the `login`, `cleanup` and `delete` commands from another machine. Then, in the dashboard, delete the hostname's CNAME under DNS > Records (deleting the tunnel does not remove it), and delete the Cloudflare Tunnel API token under My Profile > API Tokens to revoke the `cert.pem` tokens.

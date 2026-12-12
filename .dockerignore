@@ -1,0 +1,11 @@
+# The build needs the Go sources, web/ and puzzles/ only.
+.git
+.claude
+.local
+bin
+.env
+.env.*
+secrets
+*.key
+*.pem
+*.crt

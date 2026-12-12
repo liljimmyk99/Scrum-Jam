@@ -72,11 +72,12 @@ func (s *Server) registerGuessTheWord(mux *http.ServeMux) {
 }
 
 // clientIP is the rate-limit key for the client. It is the TCP peer address,
-// except that with trustCloudflare and a loopback peer (cloudflared on this
-// host) it is the one valid CF-Connecting-IP value. No other forwarding header
+// except that with trustCloudflare and a peer that is cloudflared (proxy, or
+// any loopback address if proxy is unset) it is the one valid CF-Connecting-IP
+// value. No other forwarding header
 // is trusted (see docs/security.md). IPv6 clients are keyed by their /64,
 // since one client usually holds a whole /64.
-func clientIP(r *http.Request, trustCloudflare bool) string {
+func clientIP(r *http.Request, trustCloudflare bool, proxy netip.Addr) string {
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {
 		host = r.RemoteAddr
@@ -85,7 +86,9 @@ func clientIP(r *http.Request, trustCloudflare bool) string {
 	if err != nil {
 		return host
 	}
-	if trustCloudflare && peer.Unmap().IsLoopback() {
+	from := peer.Unmap()
+	fromProxy := from == proxy || (!proxy.IsValid() && from.IsLoopback())
+	if trustCloudflare && fromProxy {
 		if v := r.Header.Values("CF-Connecting-IP"); len(v) == 1 {
 			if addr, err := netip.ParseAddr(v[0]); err == nil && addr.Zone() == "" {
 				return rateKey(addr)
@@ -111,7 +114,7 @@ func rateKey(addr netip.Addr) string {
 // answering in JSON.
 func (s *Server) limited(method string, h http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if ok, retry := s.limiter.Allow(clientIP(r, s.cfg.TrustCloudflare)); !ok {
+		if ok, retry := s.limiter.Allow(clientIP(r, s.cfg.TrustCloudflare, s.cfg.TrustedProxy)); !ok {
 			secs := int((retry + time.Second - 1) / time.Second)
 			if secs < 1 {
 				secs = 1

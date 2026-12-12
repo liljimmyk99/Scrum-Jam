@@ -6,13 +6,13 @@ Read this first. It is the source of truth for scope and rules; if a task confli
 
 Scrum Jam is a set of short daily team games (word, logic and room games) played on a shared screen during a team call. One daily puzzle per game, the same for everyone.
 
-Built from the shared template (`Docker-App-Template`) for its repo hygiene: CI, security hardening, docs and agent rules. Its stack choices are deliberately **not** used: this app is one Go binary with an embedded plain HTML/CSS/JS front end, run on a 2012 Mac mini with Ubuntu Server (amd64) from M2, so there is no React, OpenAPI codegen, SQLite or Docker in M1.
+Built from the shared template (`Docker-App-Template`) for its repo hygiene: CI, security hardening, docs and agent rules. Its stack choices are deliberately **not** used: this app is one Go binary with an embedded plain HTML/CSS/JS front end, run on a 2012 Mac mini with Ubuntu Server (amd64) from M2, so there is no React, OpenAPI codegen or SQLite; Docker is used only for deployment (from M2).
 
 ## 2. Layout
 
 ```
 cmd/scrumjam/        main.go: wiring only
-internal/config/     HOST, PORT, TZ, PUZZLES_DIR, TRUST_CLOUDFLARE
+internal/config/     HOST, PORT, TZ, PUZZLES_DIR, TRUST_CLOUDFLARE, TRUSTED_PROXY
 internal/server/     the HTTP handler (static files + game APIs)
 internal/puzzles/    daily puzzle file loader
 internal/games/<g>/  per-game rules (scoring etc.)
@@ -20,15 +20,15 @@ puzzles/<game>/      one JSON file per day: YYYY-MM-DD.json (embedded by puzzles
 tools/               generators (tools/genpuzzles); tools/wscheck (tunnel test server, not part of the app)
 web/                 embedded front end: *.html, css/, js/ (ES modules; pure logic in gtw-*.js)
 web/test/            node --test unit tests for the pure JS modules (not embedded)
-deploy/              systemd unit, install script, cloudflared config example
+deploy/              cloudflared config example (Dockerfile and compose.yaml are at the root)
 docs/                security notes, deploy runbook
 ```
 
 ## 3. Stack
 
-Go standard library `net/http` only (no framework); static files from `embed.FS`; vanilla JS modules, no build step. `HOST` (default empty: all interfaces), `PORT` (default 8080) and `TZ` (default America/New_York, decides "today's puzzle"). `PUZZLES_DIR` reads puzzles from disk instead of the embedded copy. `TRUST_CLOUDFLARE=1` (set in the server unit) takes the rate-limit client IP from `CF-Connecting-IP` for loopback connections.
+Go standard library `net/http` only (no framework); static files from `embed.FS`; vanilla JS modules, no build step. `HOST` (default empty: all interfaces), `PORT` (default 8080) and `TZ` (default America/New_York, decides "today's puzzle"). `PUZZLES_DIR` reads puzzles from disk instead of the embedded copy. `TRUST_CLOUDFLARE=1` (set in `compose.yaml`) takes the rate-limit client IP from `CF-Connecting-IP` for connections from `TRUSTED_PROXY` (unset: loopback).
 
-Deployment (M2): `make build` produces one static linux/amd64 binary, run by systemd on the Ubuntu Mac mini and exposed through Cloudflare Tunnel.
+Deployment (M2): Docker Compose on the Ubuntu Mac mini (`Dockerfile`: one static binary in an empty image), exposed through a Cloudflare Tunnel container.
 
 ## 4. Rules for agents
 

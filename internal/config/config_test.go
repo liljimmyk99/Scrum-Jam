@@ -46,3 +46,15 @@ func TestInvalid(t *testing.T) {
 		}
 	}
 }
+
+func TestTrustedProxy(t *testing.T) {
+	c, err := FromEnv(env(map[string]string{"TRUSTED_PROXY": "172.30.83.2"}))
+	if err != nil || c.TrustedProxy.String() != "172.30.83.2" {
+		t.Fatalf("got %+v, %v", c, err)
+	}
+	for _, v := range []string{"nope", "172.30.83.0/24", "fe80::1%eth0"} {
+		if _, err := FromEnv(env(map[string]string{"TRUSTED_PROXY": v})); err == nil {
+			t.Errorf("%q: expected error", v)
+		}
+	}
+}
