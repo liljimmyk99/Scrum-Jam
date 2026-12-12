@@ -23,6 +23,7 @@ Every measure, where it lives, and what is planned. A change that adds, removes 
 | Guess the Equation: each guess is parsed by the game's own exact-fraction evaluator (no eval) and must be a true equation; at most 6, no repeats; the answer is sent only once the game has ended | `internal/games/guesstheequation` | `internal/games/guesstheequation` tests |
 | Fix the Grid: the swap list is replayed from the scramble (bad cells, gaps, same-letter swaps, more than 15 and swaps after the end rejected); the solution is sent only once the game has ended | `internal/games/fixthegrid` | `internal/games/fixthegrid` tests |
 | Guess by Meaning: a move is one vocabulary word of 2 to 15 lower-case letters or a give up; the answer is sent only on an exact guess or give up | `internal/games/guessbymeaning` | `internal/games/guessbymeaning` tests |
+| Word Hunt: each word is checked against the puzzle's accepted list, and on finish the whole found list is re-checked (no unknown or repeated words); other words are not sent before finishing | `internal/games/wordhunt` | `internal/games/wordhunt` tests |
 | Dates validated with `puzzles.ValidDate`, paths built only by the loader; future dates are 404 so tomorrow's answer cannot be probed | `internal/server/guesstheword.go`, `internal/puzzles` | `guesstheword_test.go` |
 | Guess input validated (five letters A-Z, in the word list); JSON errors carry a code only, no internals, no guess content logged | `internal/games/guesstheword`, `internal/server/guesstheword.go` | `score_test.go`, `guesstheword_test.go` |
 | The answer is sent only when the guess solves the puzzle or the client reports the final attempt | `internal/server/guesstheword.go` | `guesstheword_test.go` |
@@ -39,6 +40,7 @@ Nothing outstanding.
 
 ## Accepted risks
 
+- **One shared rate limit.** A team behind one address shares 60 moves a minute across all games, and Word Hunt spends one per word checked.
 - **Checking and giving up reveal answers.** Mini Crossword says which squares are wrong, so a modified client can recover the grid by repeated checks; any game with a Give up or Finish button can be sent it from a fresh browser to read the answers, which can then be entered as if found. Accepted for a casual team game.
 - **Client-supplied move history.** Games that count mistakes or moves (Group the Words, Find the Theme's hints, Crack the Brackets, Four at Once, Guess the Equation, Fix the Grid) get the history from the browser and replay it. A client can leave moves out and get unlimited tries. Same trade-off as the attempt number below.
 - **The container can reach the network.** The app cannot see the server's loopback or files, but Docker lets it open connections out, including to services other apps publish on the LAN address.
