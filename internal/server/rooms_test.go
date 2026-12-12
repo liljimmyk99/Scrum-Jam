@@ -406,3 +406,35 @@ func TestSocketFloodIsClosed(t *testing.T) {
 		t.Errorf("status %v", got)
 	}
 }
+
+func TestRoomPage(t *testing.T) {
+	h := newTestServer()
+	for _, path := range []string{"/r/ABC234", "/r/nonsense"} {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest("GET", path, nil))
+		if rec.Code != http.StatusOK || !strings.HasPrefix(rec.Header().Get("Content-Type"), "text/html") {
+			t.Fatalf("GET %s: %d %q", path, rec.Code, rec.Header().Get("Content-Type"))
+		}
+		// Absolute, or the page would look for them under /r/.
+		for _, want := range []string{`src="/js/room.js"`, `href="/css/room.css"`} {
+			if !strings.Contains(rec.Body.String(), want) {
+				t.Errorf("GET %s: page lacks %s", path, want)
+			}
+		}
+		if rec.Header().Get("Content-Security-Policy") != contentSecurityPolicy {
+			t.Errorf("GET %s: no CSP", path)
+		}
+	}
+	for path, want := range map[string]int{"/r/": 404, "/r/ABC234/x": 404} {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest("GET", path, nil))
+		if rec.Code != want {
+			t.Errorf("GET %s: %d, want %d", path, rec.Code, want)
+		}
+	}
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest("POST", "/r/ABC234", nil))
+	if rec.Code != http.StatusMethodNotAllowed {
+		t.Errorf("POST: %d", rec.Code)
+	}
+}

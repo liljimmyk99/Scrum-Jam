@@ -47,7 +47,9 @@
 //	GameInfo = {"slug","title","blurb","howTo":[string],"minPlayers":int}
 //	Seat     = {"code":string,"playerId":string,"token":string}
 //
-// GET /r/{code}, the page a shared link opens, is added with the front end.
+// Outside the API, GET /r/{code} is the page a shared link opens. It serves the
+// same static room.html whatever the code is; the page's script checks the
+// code. /room.html?game=slug is the same page creating a room.
 //
 // Per client IP: 10 creates a minute (burst 5); lookups, joins and socket
 // upgrades together 120 a minute (burst 60). Over that is 429 with

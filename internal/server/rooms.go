@@ -123,11 +123,18 @@ func (s *Server) Close(ctx context.Context) error {
 }
 
 func (s *Server) registerRooms(mux *http.ServeMux) {
+	mux.HandleFunc("GET /r/{code}", s.handleRoomPage)
 	mux.HandleFunc("/api/rooms/games", s.handleRoomGames)
 	mux.HandleFunc("/api/rooms", s.limitedBy(s.createLimiter, http.MethodPost, s.handleRoomCreate))
 	mux.HandleFunc("/api/rooms/{code}", s.limitedBy(s.joinLimiter, http.MethodGet, s.handleRoomLookup))
 	mux.HandleFunc("/api/rooms/{code}/join", s.limitedBy(s.joinLimiter, http.MethodPost, s.handleRoomJoin))
 	mux.HandleFunc("/api/rooms/{code}/ws", s.limitedBy(s.joinLimiter, http.MethodGet, s.handleRoomSocket))
+}
+
+// handleRoomPage serves the page a shared room link opens. It is the same file
+// for every code: the page's script reads and checks the code.
+func (s *Server) handleRoomPage(w http.ResponseWriter, r *http.Request) {
+	http.ServeFileFS(w, r, s.site, "room.html")
 }
 
 func writeRoomErr(w http.ResponseWriter, err error) {

@@ -1,0 +1,170 @@
+// The room page: /room.html?game=slug creates a room, /r/{code} is in one.
+// This file decides which view to show; the views are in room-views/.
+import { announcements, endNotice, parseRoute, ROOM_MESSAGES, tokenStore, viewKey } from "./room-logic.js";
+import { connectRoom, socketURL } from "./room-socket.js";
+import { createView, joinView } from "./room-views/entry.js";
+import { createFrame } from "./room-views/frame.js";
+import { lobbyView } from "./room-views/lobby.js";
+import { noticeView } from "./room-views/notice.js";
+import { resultsView } from "./room-views/results.js";
+import { roundView } from "./room-views/round.js";
+import { ApiError, request } from "./shared/api.js";
+import { errorMessage } from "./shared/format.js";
+import { el } from "./shared/widgets.js";
+
+const frame = createFrame(document.getElementById("room"));
+const tokens = tokenStore(sessionOrNull());
+let messages = { ...ROOM_MESSAGES };
+let conn = null; // the one connection; older ones are closed, silently
+
+function sessionOrNull() {
+  try {
+    return window.sessionStorage;
+  } catch {
+    return null;
+  }
+}
+
+function showCode(code) {
+  frame.showError(errorMessage(code, messages));
+}
+
+/** POST a JSON body; shows the error and rethrows if it fails. */
+async function post(url, body) {
+  frame.showError("");
+  try {
+    return await request(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  } catch (err) {
+    showCode(err instanceof ApiError ? err.code : "network");
+    throw err;
+  }
+}
+
+async function startCreate(slug) {
+  let game;
+  try {
+    const { games } = await request("/api/rooms/games");
+    game = games.find((g) => g.slug === slug);
+  } catch (err) {
+    showFailure(err, () => startCreate(slug));
+    return;
+  }
+  if (!game) {
+    frame.show(noticeView({ title: "Game not found", text: ROOM_MESSAGES.unknown_game }));
+    return;
+  }
+  frame.setTitle(game.title, "New room");
+  frame.show(
+    createView(game, async (name) => {
+      const seat = await post("/api/rooms", { game: slug, name });
+      tokens.set(seat.code, seat.token);
+      // Stay on this page (an unconnected seat is soon freed), but show the
+      // link's address, so a reload comes back here.
+      history.replaceState(null, "", `/r/${seat.code}`);
+      enter(seat.code);
+    }),
+  );
+}
+
+async function startJoin(code) {
+  let summary;
+  try {
+    summary = await request(`/api/rooms/${code}`);
+  } catch (err) {
+    showFailure(err, () => startJoin(code));
+    return;
+  }
+  frame.setTitle(summary.game.title, "Room link");
+  if (summary.full) {
+    frame.show(noticeView({ title: "This room is full", action: { label: "Try again", run: () => startJoin(code) } }));
+    return;
+  }
+  frame.show(
+    joinView(summary, async (name) => {
+      const seat = await post(`/api/rooms/${code}/join`, { name });
+      tokens.set(code, seat.token);
+      enter(code);
+    }),
+  );
+}
+
+/** A lookup that failed, as a notice. */
+function showFailure(err, retry) {
+  const code = err instanceof ApiError ? err.code : "network";
+  if (code === "room_not_found") {
+    frame.show(noticeView(endNotice(code)));
+    return;
+  }
+  frame.show(noticeView({ title: "Could not load the room", text: errorMessage(code, messages), action: { label: "Try again", run: retry } }));
+}
+
+/** Connect to our seat and show whatever each snapshot says. */
+function enter(code) {
+  const link = `${location.origin}/r/${code}`;
+  let previous = null;
+  let key = "";
+  let view = null;
+
+  const send = (message) => {
+    frame.showError("");
+    if (!conn.send(message)) showCode("network");
+  };
+
+  const build = (state) => {
+    if (state.phase === "lobby") return lobbyView({ link, start: () => send({ type: "start" }) });
+    if (state.phase === "results") return resultsView();
+    return roundView({
+      slug: state.game.slug,
+      move: (move) => send({ type: "move", move }),
+      announce: frame.announce,
+      fail: frame.showError,
+      addMessages: (more) => {
+        messages = { ...ROOM_MESSAGES, ...more };
+      },
+    });
+  };
+
+  const onState = (state) => {
+    frame.setTitle(state.game.title, "Room link");
+    frame.setRole(state.you.host ? "You are the host" : `You are ${state.you.name}`);
+    const next = viewKey(state);
+    if (next !== key) {
+      key = next;
+      view = build(state);
+      view.update(state);
+      frame.show(view);
+    } else {
+      view.update(state);
+    }
+    const news = announcements(previous, state);
+    if (news.length) frame.announce(news.join(" "));
+    previous = state;
+  };
+
+  const onEnd = (reason) => {
+    const notice = endNotice(reason);
+    if (notice.forget) tokens.clear(code);
+    frame.setRole("");
+    // A freed seat can simply be taken again, if the room is still there.
+    if (reason === "bad_token") {
+      startJoin(code);
+      return;
+    }
+    const action = notice.retry ? { label: notice.retry, run: () => enter(code) } : null;
+    frame.show(noticeView({ title: notice.title, text: notice.text, action }));
+  };
+
+  conn?.close();
+  frame.show({ node: el("p", "text-muted", "Connecting…") });
+  conn = connectRoom({ url: socketURL(location, code), token: tokens.get(code), onState, onError: showCode, onEnd });
+}
+
+const route = parseRoute(location.pathname, location.search);
+if (route.kind === "create") {
+  startCreate(route.game);
+} else if (route.kind === "room") {
+  if (tokens.get(route.code)) enter(route.code);
+  else startJoin(route.code);
+} else {
+  frame.show(noticeView({ title: "No room here", text: "Check the link, or pick a game to start a room." }));
+}

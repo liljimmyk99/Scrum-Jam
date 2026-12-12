@@ -22,6 +22,8 @@ internal/games/wordvec/  trimmed word vectors (GloVe, PDDL), rebuilt by tools/bu
 puzzles/<game>/      one JSON file per day: YYYY-MM-DD.json (embedded by puzzles/embed.go)
 tools/               generators (tools/genpuzzles); tools/wscheck (tunnel test server, not part of the app)
 web/                 embedded front end: *.html, css/, js/ (ES modules; shared/ is the common frame, pure logic in *-logic.js and gtw-*.js)
+                     rooms: room.html (also served at /r/{code}), js/room.js, room-logic.js, room-socket.js, room-views/ (one per screen),
+                     rooms/<slug>.js (one renderer per room game; the contract is in js/room-views/round.js)
 web/test/            node --test unit tests for the pure JS modules (not embedded)
 docs/                security notes, deploy runbook
 ```
