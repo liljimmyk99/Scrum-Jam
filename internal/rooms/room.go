@@ -24,8 +24,9 @@ const (
 
 type seat struct {
 	id, name, token string
-	out             *outbox // nil while disconnected
-	disconnectedAt  time.Time
+	out             *outbox   // nil while disconnected
+	disconnectedAt  time.Time // when joined, until it first connects
+	used            bool      // has connected at least once
 }
 
 type scoreLine struct {
@@ -40,7 +41,8 @@ type results struct {
 }
 
 type room struct {
-	id      int // for logs; the code is a secret
+	id      int    // for logs; the code is a secret
+	owner   string // who created it, for the per-owner cap; "" for no cap
 	code    string
 	game    Game
 	phase   Phase
@@ -214,6 +216,26 @@ func (h *Hub) leave(r *room, s *seat) {
 		r.emptySince = h.now()
 	}
 	h.settle(r)
+}
+
+// prune frees the seats that were taken and never connected to, so joins that
+// go nowhere do not fill a room, and closes a room left without any. It
+// reports whether the room is still open. The hub's lock is held.
+func (h *Hub) prune(r *room) bool {
+	now := h.now()
+	n := len(r.seats)
+	r.seats = slices.DeleteFunc(r.seats, func(s *seat) bool {
+		return !s.used && now.Sub(s.disconnectedAt) >= ConnectGrace
+	})
+	switch {
+	case len(r.seats) == 0:
+		h.closeRoom(r, ReasonExpired)
+		return false
+	case len(r.seats) < n:
+		h.log.Info("seats_released", "room", r.id, "seats", n-len(r.seats))
+		h.settle(r)
+	}
+	return true
 }
 
 // handover replaces a host who left or has been away too long.

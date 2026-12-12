@@ -77,6 +77,17 @@ func (l *Limiter) Allow(key string) (ok bool, retryAfter time.Duration) {
 	return false, time.Duration(need * float64(time.Second))
 }
 
+// Refund puts back the token the last Allow for key took, for a limit that
+// only counts failures: take first, so concurrent attempts cannot slip past,
+// and refund those that succeed.
+func (l *Limiter) Refund(key string) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if b, ok := l.buckets[key]; ok {
+		b.tokens = min(b.tokens+1, l.burst)
+	}
+}
+
 // Len returns the number of tracked keys (for tests and metrics).
 func (l *Limiter) Len() int {
 	l.mu.Lock()

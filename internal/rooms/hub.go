@@ -16,11 +16,15 @@ import (
 const (
 	MaxRooms   = 200
 	MaxPlayers = 12 // seats per room
-	MinPlayers = 3  // the least any game starts with
+	// MaxRoomsPerOwner is how many of MaxRooms one owner (client address) may
+	// hold at once. A whole office shares one address.
+	MaxRoomsPerOwner = 20
+	MinPlayers       = 3 // the least any game starts with
 
-	HostGrace = time.Minute      // host away before handover
-	IdleTTL   = 30 * time.Minute // without a join or message
-	EmptyTTL  = 5 * time.Minute  // with nobody connected
+	ConnectGrace = 30 * time.Second // to connect to a new seat before it is freed
+	HostGrace    = time.Minute      // host away before handover
+	IdleTTL      = 30 * time.Minute // without a join or message
+	EmptyTTL     = 5 * time.Minute  // with nobody connected
 
 	sweepInterval = time.Second
 	defaultHost   = "Host"
@@ -102,9 +106,12 @@ type Summary struct {
 	Full    bool     `json:"full"`
 }
 
-// Create opens a room for the game and seats its host. An empty name is
-// replaced by a default.
-func (h *Hub) Create(slug, name string) (Seat, error) {
+// Create is CreateFor without an owner, so without the per-owner cap.
+func (h *Hub) Create(slug, name string) (Seat, error) { return h.CreateFor("", slug, name) }
+
+// CreateFor opens a room for the game and seats its host. An empty name is
+// replaced by a default. A non-empty owner may hold MaxRoomsPerOwner rooms.
+func (h *Hub) CreateFor(owner, slug, name string) (Seat, error) {
 	if name == "" {
 		name = defaultHost
 	}
@@ -121,9 +128,24 @@ func (h *Hub) Create(slug, name string) (Seat, error) {
 	case !ok:
 		return Seat{}, ErrUnknownGame
 	}
-	if len(h.rooms) >= MaxRooms {
-		h.sweep()
+	full := func() bool {
 		if len(h.rooms) >= MaxRooms {
+			return true
+		}
+		if owner == "" {
+			return false
+		}
+		n := 0
+		for _, r := range h.rooms {
+			if r.owner == owner {
+				n++
+			}
+		}
+		return n >= MaxRoomsPerOwner
+	}
+	if full() {
+		h.sweep()
+		if full() {
 			return Seat{}, ErrTooManyRooms
 		}
 	}
@@ -135,7 +157,7 @@ func (h *Hub) Create(slug, name string) (Seat, error) {
 	}
 	h.nextID++
 	now := h.now()
-	r := &room{id: h.nextID, code: code, game: g, phase: PhaseLobby, lastActivity: now, emptySince: now}
+	r := &room{id: h.nextID, owner: owner, code: code, game: g, phase: PhaseLobby, lastActivity: now, emptySince: now}
 	s, err := h.addSeat(r, name)
 	if err != nil {
 		return Seat{}, err
@@ -167,6 +189,9 @@ func (h *Hub) find(code string) (*room, error) {
 		if r != nil {
 			h.closeRoom(r, ReasonExpired)
 		}
+		return nil, ErrRoomNotFound
+	}
+	if !h.prune(r) {
 		return nil, ErrRoomNotFound
 	}
 	return r, nil
@@ -234,7 +259,7 @@ func (h *Hub) Connect(code, token string) (*Session, error) {
 	// Hand over first, so a host away past the grace period does not get the
 	// role back just by returning while others are there.
 	h.handover(r)
-	s.out = newOutbox()
+	s.out, s.used = newOutbox(), true
 	r.lastActivity = h.now()
 	h.settle(r)
 	return &Session{hub: h, room: r, seat: s, out: s.out}, nil
@@ -269,6 +294,7 @@ func (h *Hub) sweep() {
 		switch {
 		case h.expired(r):
 			h.closeRoom(r, ReasonExpired)
+		case !h.prune(r):
 		default:
 			handedOver := h.handover(r)
 			if h.abandon(r) || handedOver {

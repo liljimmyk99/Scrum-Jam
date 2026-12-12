@@ -81,7 +81,8 @@ type Game interface {
 type Round interface {
 	// Move applies one move by a player of the round. An Error is sent to
 	// that player; any other error is reported as internal_error. A refused
-	// move must change nothing.
+	// move must change nothing. A move is up to 4 KiB of anything the client
+	// likes: decode it with DecodeStrict and pass text through CleanText.
 	Move(playerID string, move json.RawMessage) error
 	// View is what playerID may see now; it must marshal to a JSON object.
 	View(playerID string) any

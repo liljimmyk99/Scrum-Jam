@@ -11,7 +11,11 @@
 //     results, which leaves the room in the lobby.
 //   - The creator is the first host. Only the host can start, play again or
 //     pick a game.
-//   - A room holds at most 12 seats; there are at most 200 rooms.
+//   - A room holds at most 12 seats; there are at most 200 rooms, and one
+//     client address may hold 20 of them.
+//   - A seat nobody connects to within 30 s of joining is freed (its token then
+//     gets bad_token), and a room left with no seats is closed. So connect as
+//     soon as create or join answers.
 //   - Start needs at least the game's minPlayers (never below 3) connected.
 //     Those connected at that moment play the round. Anyone who joins later,
 //     or was disconnected at the start, watches until the next one.
@@ -47,15 +51,21 @@
 //
 // Per client IP: 10 creates a minute (burst 5); lookups, joins and socket
 // upgrades together 120 a minute (burst 60). Over that is 429 with
-// Retry-After.
+// Retry-After. Separately, wrong room codes and seat tokens (on lookup, join
+// and socket auth) are limited to 10 a minute (burst 30); over that, every
+// lookup, join and auth from the address is refused with rate_limited. So stop
+// reconnecting on room_not_found or bad_token. One address may have 64 sockets
+// open and the server 1000; over that the upgrade is 429.
 //
 // Codes are 6 characters from "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; lower case
 // is accepted. The token is the only proof of a seat: keep it (for example in
 // sessionStorage) to reconnect, and never put it in a URL.
 //
-// Names are 1 to 20 characters after control and bidirectional characters are
-// removed and spaces collapsed. A name already in the room gets " 2", " 3"...
-// Names are user content: write them with textContent only.
+// Names are 1 to 20 characters after CleanText, which removes control,
+// bidirectional and invisible characters, collapses spaces and keeps at most 3
+// combining marks on a character. A name already in the room gets " 2", " 3"...
+// (shortened to stay within 20). Names are user content: write them with
+// textContent only.
 //
 // # WebSocket protocol
 //
@@ -63,7 +73,8 @@
 // client's first message, within 10 s, must be auth; messages are at most
 // 4 KiB (a longer one closes the socket with status 1009) and unknown fields
 // are rejected. A connection may send 120 messages a minute (burst 20); the
-// rest are dropped with rate_limited.
+// rest are dropped with rate_limited, and after 100 of those the connection is
+// closed (status 1008).
 //
 // Client to server:
 //
@@ -86,7 +97,7 @@
 // "left" or "replaced".
 //
 // If auth fails the server sends one error (room_not_found, bad_token,
-// auth_required or shutting_down) and closes. The server pings every 30 s.
+// rate_limited, auth_required or shutting_down) and closes. The server pings every 30 s.
 //
 // # State snapshot
 //
@@ -121,9 +132,10 @@
 //	invalid_name         empty or too long (HTTP 400, socket)
 //	room_not_found       unknown or expired code (HTTP 404, socket auth)
 //	room_full            12 seats taken (HTTP 409)
-//	too_many_rooms       200 rooms open (HTTP 503)
+//	too_many_rooms       200 rooms open, or 20 for this address (HTTP 503)
 //	shutting_down        the server is stopping (HTTP 503, socket auth)
-//	rate_limited         too many requests (HTTP 429) or messages (socket)
+//	rate_limited         too many requests, wrong codes, sockets (HTTP 429) or
+//	                     messages (socket)
 //	bad_token            no seat has this token (socket auth)
 //	auth_required        the first message was not a valid auth (socket auth)
 //	invalid_message      not a known message (socket)
@@ -156,4 +168,16 @@
 // not know must be left out of their View: an id that was not passed to
 // NewRound is a watcher, who gets only what everyone may see. Never log
 // anything a player typed.
+//
+// A move is untrusted: decode it with DecodeStrict, and pass every free-text
+// answer through CleanText with a length limit before keeping or showing it
+// (there is no profanity filter):
+//
+//	answer, err := rooms.CleanText(m.Answer, 40)
+//	if err != nil {
+//		return err // invalid_move
+//	}
+//
+// Keep what a Round stores bounded, for example one answer per player, not
+// every one sent: up to 200 rooms are held in memory.
 package rooms

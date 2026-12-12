@@ -467,3 +467,80 @@ func TestJoinGivesEmptyRoomTimeToConnect(t *testing.T) {
 	f.clk.advance(2 * time.Second)
 	f.connect(seat)
 }
+
+func TestUnconnectedSeatsAreFreed(t *testing.T) {
+	f := newFixture(t)
+	c := f.room("tap", 1)
+	code := c[0].seat.Code
+	for i := 1; i < rooms.MaxPlayers; i++ {
+		if _, err := f.hub.Join(code, "ghost"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	f.clk.advance(rooms.ConnectGrace - time.Second)
+	if _, err := f.hub.Join(code, "Bo"); err != rooms.ErrRoomFull {
+		t.Fatalf("within the grace: %v", err)
+	}
+	f.clk.advance(time.Second)
+	f.hub.Sweep()
+	if st := c[0].read().state; len(st.Players) != 1 {
+		t.Fatalf("players %+v", st.Players)
+	}
+	f.join(code, "Bo")
+
+	// A room whose creator never connects goes too.
+	seat, err := f.hub.Create("tap", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.clk.advance(rooms.ConnectGrace)
+	if _, err := f.hub.Connect(seat.Code, seat.Token); err != rooms.ErrRoomNotFound {
+		t.Errorf("abandoned room: %v", err)
+	}
+}
+
+func TestRoomsPerOwner(t *testing.T) {
+	f := newFixture(t)
+	create := func(owner string) error {
+		_, err := f.hub.CreateFor(owner, "tap", "")
+		return err
+	}
+	for range rooms.MaxRoomsPerOwner {
+		if err := create("a"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := create("a"); err != rooms.ErrTooManyRooms {
+		t.Errorf("over the cap: %v", err)
+	}
+	if err := create("b"); err != nil {
+		t.Errorf("another owner: %v", err)
+	}
+	f.clk.advance(rooms.ConnectGrace)
+	if err := create("a"); err != nil {
+		t.Errorf("after they went: %v", err)
+	}
+}
+
+func TestCleanText(t *testing.T) {
+	const family = "\U0001F469\u200d\U0001F467"
+	for in, want := range map[string]string{
+		"B\u200do\u200cb":                      "Bob",
+		"Bo\ufe0f":                             "Bo",
+		"a\u3164\u115f\u2800\U000E0041b":       "ab",
+		"a\u00a0\u2003\u2028b":                 "a b",
+		"a\xff\ufffdb":                         "ab",
+		"Z" + strings.Repeat("\u0301", 50):     "Z" + strings.Repeat("\u0301", 3),
+		family + " \u2764\ufe0f 1\ufe0f\u20e3": family + " \u2764\ufe0f 1\ufe0f\u20e3",
+		"नमस्ते":                               "नमस्ते",
+	} {
+		if got, err := rooms.CleanText(in, 40); err != nil || got != want {
+			t.Errorf("%q: %q, %v; want %q", in, got, err, want)
+		}
+	}
+	for _, bad := range []string{"", "\u3164", "\u2800 \u200b", "\u0301\u0301", "\ufe0f", strings.Repeat("a", 41)} {
+		if got, err := rooms.CleanText(bad, 40); err != rooms.ErrInvalidMove {
+			t.Errorf("%q: %q, %v", bad, got, err)
+		}
+	}
+}

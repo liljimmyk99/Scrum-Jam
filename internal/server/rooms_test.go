@@ -327,3 +327,82 @@ func TestCloseShutsSockets(t *testing.T) {
 	}
 	postJSON(t, ts.URL+"/api/rooms", `{"game":"tap"}`, 503, nil)
 }
+
+func TestRoomCodeGuessingIsLimited(t *testing.T) {
+	_, ts := roomServer(t, func(s *Server) {
+		s.now = func() time.Time { return time.Unix(0, 0) }
+		s.missLimit = roomLimit{perMinute: 1, burst: 3}
+	})
+	seat := createRoom(t, ts)
+	get := func(code string, want int) {
+		t.Helper()
+		res, err := http.Get(ts.URL + "/api/rooms/" + code)
+		if err != nil {
+			t.Fatal(err)
+		}
+		res.Body.Close()
+		if res.StatusCode != want {
+			t.Fatalf("GET %s: %d, want %d", code, res.StatusCode, want)
+		}
+	}
+	// Finding a room costs nothing.
+	for range 10 {
+		get(seat.Code, 200)
+	}
+	get("ZZZZZZ", 404)
+	postJSON(t, ts.URL+"/api/rooms/ZZZZZZ/join", `{"name":"Bo"}`, 404, nil)
+	w, _, err := dial(t, ts, seat.Code, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w.send(`{"type":"auth","token":"wrong"}`)
+	if m := w.next(); m.Code != "bad_token" {
+		t.Fatalf("%+v", m)
+	}
+	// Out of guesses: a right code now answers like a wrong one.
+	get("ZZZZZZ", 429)
+	get(seat.Code, 429)
+	postJSON(t, ts.URL+"/api/rooms/"+seat.Code+"/join", `{"name":"Bo"}`, 429, nil)
+	w, _, err = dial(t, ts, seat.Code, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w.send(`{"type":"auth","token":"` + seat.Token + `"}`)
+	if m := w.next(); m.Code != "rate_limited" {
+		t.Errorf("auth: %+v", m)
+	}
+}
+
+func TestSocketCapPerAddress(t *testing.T) {
+	_, ts := roomServer(t, func(s *Server) { s.joinLimit = roomLimit{perMinute: 120, burst: maxSocketsPerIP + 1} })
+	for range maxSocketsPerIP {
+		if _, _, err := dial(t, ts, "ZZZZZZ", nil); err != nil {
+			t.Fatal(err)
+		}
+	}
+	_, res, err := dial(t, ts, "ZZZZZZ", nil)
+	if err == nil || res == nil || res.StatusCode != http.StatusTooManyRequests {
+		t.Fatalf("over the cap: %v %v", res, err)
+	}
+}
+
+func TestSocketFloodIsClosed(t *testing.T) {
+	_, ts := roomServer(t, func(s *Server) { s.now = func() time.Time { return time.Unix(0, 0) } })
+	w := connect(t, ts, createRoom(t, ts))
+	ctx := testCtx(t)
+	status := make(chan websocket.StatusCode, 1)
+	go func() {
+		for {
+			if _, _, err := w.c.Read(ctx); err != nil {
+				status <- websocket.CloseStatus(err)
+				return
+			}
+		}
+	}()
+	for range messageBurst + maxDropped + 1 {
+		w.send(`{}`)
+	}
+	if got := <-status; got != websocket.StatusPolicyViolation {
+		t.Errorf("status %v", got)
+	}
+}

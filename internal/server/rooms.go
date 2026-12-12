@@ -30,6 +30,13 @@ const (
 	// Messages one connection may send.
 	messagesPerMinute = 120
 	messageBurst      = 20
+	// maxDropped is how many messages over the limit end the connection.
+	maxDropped = 100
+
+	// Open sockets, from one client address (a whole office may share it) and
+	// in all.
+	maxSocketsPerIP = 64
+	maxSockets      = 1000
 )
 
 // roomLimit is a per-IP limit on some of the room routes.
@@ -41,6 +48,8 @@ type roomState struct {
 	roomGames     []rooms.Game // beyond the registered ones
 	createLimit   roomLimit
 	joinLimit     roomLimit // also lookups and socket upgrades
+	missLimit     roomLimit // wrong codes and tokens
+	missLimiter   *ratelimit.Limiter
 	createLimiter *ratelimit.Limiter
 	joinLimiter   *ratelimit.Limiter
 	log           *slog.Logger
@@ -48,7 +57,9 @@ type roomState struct {
 
 	roomsCtx  context.Context // ends when the server is closing
 	stopRooms context.CancelFunc
-	socketMu  sync.Mutex // guards closing and adding to sockets
+	socketMu  sync.Mutex // guards closing, openByIP, open and adding to sockets
+	openByIP  map[string]int
+	open      int
 	closing   bool
 	sockets   sync.WaitGroup
 }
@@ -58,6 +69,8 @@ func defaultRoomState() roomState {
 		// A team behind one office address has to fit in the join limit.
 		createLimit: roomLimit{perMinute: 10, burst: 5},
 		joinLimit:   roomLimit{perMinute: 120, burst: 60},
+		missLimit:   roomLimit{perMinute: 10, burst: 30},
+		openByIP:    map[string]int{},
 		log:         slog.New(slog.DiscardHandler),
 		pingEvery:   pingInterval,
 	}
@@ -81,6 +94,7 @@ func (s *Server) startRooms() {
 	s.hub = rooms.New(rooms.Options{Games: games, Now: s.now, Log: s.log})
 	s.createLimiter = ratelimit.New(s.createLimit.perMinute, s.createLimit.burst, s.now)
 	s.joinLimiter = ratelimit.New(s.joinLimit.perMinute, s.joinLimit.burst, s.now)
+	s.missLimiter = ratelimit.New(s.missLimit.perMinute, s.missLimit.burst, s.now)
 	s.roomsCtx, s.stopRooms = context.WithCancel(context.Background())
 	if len(games) > 0 {
 		go s.hub.Run(s.roomsCtx)
@@ -123,6 +137,9 @@ func writeRoomErr(w http.ResponseWriter, err error) {
 	}
 	status := http.StatusInternalServerError
 	switch code {
+	case rooms.ErrRateLimited:
+		w.Header().Set("Retry-After", "6")
+		status = http.StatusTooManyRequests
 	case rooms.ErrInvalidName:
 		status = http.StatusBadRequest
 	case rooms.ErrUnknownGame, rooms.ErrRoomNotFound:
@@ -152,7 +169,7 @@ func (s *Server) handleRoomCreate(w http.ResponseWriter, r *http.Request) {
 	if !decodeBody(w, r, maxRoomBody, &req) {
 		return
 	}
-	seat, err := s.hub.Create(req.Game, req.Name)
+	seat, err := s.hub.CreateFor(s.roomKey(r), req.Game, req.Name)
 	if err != nil {
 		writeRoomErr(w, err)
 		return
@@ -161,7 +178,11 @@ func (s *Server) handleRoomCreate(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleRoomLookup(w http.ResponseWriter, r *http.Request) {
-	sum, err := s.hub.Lookup(r.PathValue("code"))
+	var sum rooms.Summary
+	err := s.guarded(s.roomKey(r), func() (err error) {
+		sum, err = s.hub.Lookup(r.PathValue("code"))
+		return err
+	})
 	if err != nil {
 		writeRoomErr(w, err)
 		return
@@ -176,7 +197,11 @@ func (s *Server) handleRoomJoin(w http.ResponseWriter, r *http.Request) {
 	if !decodeBody(w, r, maxRoomBody, &req) {
 		return
 	}
-	seat, err := s.hub.Join(r.PathValue("code"), req.Name)
+	var seat rooms.Seat
+	err := s.guarded(s.roomKey(r), func() (err error) {
+		seat, err = s.hub.Join(r.PathValue("code"), req.Name)
+		return err
+	})
 	if err != nil {
 		writeRoomErr(w, err)
 		return
@@ -184,22 +209,58 @@ func (s *Server) handleRoomJoin(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, seat)
 }
 
-// addSocket counts a socket for Close to wait on; false once closing.
-func (s *Server) addSocket() bool {
+// roomKey is the client address the room limits are counted by.
+func (s *Server) roomKey(r *http.Request) string {
+	return clientIP(r, s.cfg.TrustCloudflare, s.cfg.TrustedProxy)
+}
+
+// guarded runs try, which looks a room code up, unless key has had too many
+// wrong codes or tokens. That is what makes guessing codes infeasible; lookups
+// that find their room cost nothing here.
+func (s *Server) guarded(key string, try func() error) error {
+	if ok, _ := s.missLimiter.Allow(key); !ok {
+		return rooms.ErrRateLimited
+	}
+	err := try()
+	if !errors.Is(err, rooms.ErrRoomNotFound) && !errors.Is(err, rooms.ErrBadToken) {
+		s.missLimiter.Refund(key)
+	}
+	return err
+}
+
+// addSocket counts a socket, for the caps and for Close to wait on.
+func (s *Server) addSocket(key string) error {
 	s.socketMu.Lock()
 	defer s.socketMu.Unlock()
-	if !s.closing {
-		s.sockets.Add(1)
+	switch {
+	case s.closing:
+		return rooms.ErrShuttingDown
+	case s.open >= maxSockets || s.openByIP[key] >= maxSocketsPerIP:
+		return rooms.ErrRateLimited
 	}
-	return !s.closing
+	s.open++
+	s.openByIP[key]++
+	s.sockets.Add(1)
+	return nil
+}
+
+func (s *Server) removeSocket(key string) {
+	s.socketMu.Lock()
+	defer s.socketMu.Unlock()
+	s.open--
+	if s.openByIP[key]--; s.openByIP[key] == 0 {
+		delete(s.openByIP, key)
+	}
+	s.sockets.Done()
 }
 
 func (s *Server) handleRoomSocket(w http.ResponseWriter, r *http.Request) {
-	if !s.addSocket() {
-		writeRoomErr(w, rooms.ErrShuttingDown)
+	key := s.roomKey(r)
+	if err := s.addSocket(key); err != nil {
+		writeRoomErr(w, err)
 		return
 	}
-	defer s.sockets.Done()
+	defer s.removeSocket(key)
 	// Accept refuses an Origin other than this host, and has already answered
 	// when it fails.
 	c, err := websocket.Accept(w, r, nil)
@@ -209,7 +270,7 @@ func (s *Server) handleRoomSocket(w http.ResponseWriter, r *http.Request) {
 	defer func() { _ = c.CloseNow() }()
 	c.SetReadLimit(maxSocketMessage)
 
-	sess, ok := s.authenticate(c, r.PathValue("code"))
+	sess, ok := s.authenticate(c, key, r.PathValue("code"))
 	if !ok {
 		return
 	}
@@ -220,12 +281,17 @@ func (s *Server) handleRoomSocket(w http.ResponseWriter, r *http.Request) {
 		s.writeSocket(ctx, c, sess)
 	}()
 	limiter := ratelimit.New(messagesPerMinute, messageBurst, s.now)
+	dropped := 0
 	for {
 		_, data, err := c.Read(ctx)
 		if err != nil {
 			break
 		}
 		if ok, _ := limiter.Allow(""); !ok {
+			if dropped++; dropped > maxDropped {
+				_ = c.Close(websocket.StatusPolicyViolation, "")
+				break
+			}
 			sess.Reject(rooms.ErrRateLimited)
 			continue
 		}
@@ -238,7 +304,7 @@ func (s *Server) handleRoomSocket(w http.ResponseWriter, r *http.Request) {
 
 // authenticate reads the first message, which must be the seat token (never in
 // the URL, where proxies log it).
-func (s *Server) authenticate(c *websocket.Conn, code string) (*rooms.Session, bool) {
+func (s *Server) authenticate(c *websocket.Conn, key, code string) (*rooms.Session, bool) {
 	ctx, cancel := context.WithTimeout(s.roomsCtx, authTimeout)
 	defer cancel()
 	_, data, err := c.Read(ctx)
@@ -248,7 +314,10 @@ func (s *Server) authenticate(c *websocket.Conn, code string) (*rooms.Session, b
 	var sess *rooms.Session
 	token, err := rooms.AuthToken(data)
 	if err == nil {
-		sess, err = s.hub.Connect(code, token)
+		err = s.guarded(key, func() (err error) {
+			sess, err = s.hub.Connect(code, token)
+			return err
+		})
 	}
 	if err == nil {
 		return sess, true
