@@ -4,6 +4,8 @@ import (
 	"sort"
 	"strings"
 	"testing"
+
+	"github.com/liljimmyk99/Scrum-Jam/internal/games/worksafe"
 )
 
 func checkList(t *testing.T, name, raw string) []string {
@@ -47,11 +49,7 @@ func TestListsWellFormed(t *testing.T) {
 }
 
 func TestAnswersDenylist(t *testing.T) {
-	deny := []string{
-		"SLUTS", "WHORE", "NAZIS", "RAPED", "PORNO", "NIGGA", "FAGOT", "COCKS",
-		"DILDO", "PENIS", "BITCH", "SHITS", "DAMNS", "BOOBS",
-	}
-	for _, w := range deny {
+	for _, w := range worksafe.Words() {
 		if IsAnswer(w) {
 			t.Errorf("denylisted word %q is an answer", w)
 		}

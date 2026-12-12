@@ -11,17 +11,14 @@
       href="https://fonts.googleapis.com/css2?family=Geist:wght@400;600;700&amp;family=Geist+Mono:wght@400;700&amp;display=swap"
     />
     <link rel="stylesheet" href="/css/theme.css" />
+    <script type="module" src="/js/home.js"></script>
   </head>
   <body>
     <main>
       <h1>Scrum Jam</h1>
       <div class="card stack">
-        <p class="text-muted">Daily team games. Coming together.</p>
-        <div class="row">
-          <a class="btn btn-primary" href="/guess-the-word.html">Play</a>
-          <button class="btn" type="button">Rules</button>
-          <span class="tile">S</span>
-        </div>
+        <p class="text-muted">Daily team games.</p>
+        <nav class="row" id="games" aria-label="Games">Loading games…</nav>
       </div>
     </main>
   </body>

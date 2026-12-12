@@ -19,6 +19,8 @@ const (
 // Epoch) gets the i-th word, wrapping around when the list runs out.
 type GuessTheWord struct{}
 
+func init() { register(GuessTheWord{}) }
+
 func (GuessTheWord) Name() string { return "guess-the-word" }
 
 func (GuessTheWord) Puzzle(day int, _ time.Time) (any, error) {

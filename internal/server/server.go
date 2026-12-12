@@ -38,8 +38,8 @@ func WithPuzzles(fsys fs.FS) Option { return func(s *Server) { s.puzzleFS = fsys
 func WithClock(now func() time.Time) Option { return func(s *Server) { s.now = now } }
 
 // WithRateLimit sets the per-IP limit on the game APIs: perMinute requests
-// refilled per minute, up to burst at once. The default is 30 per minute,
-// burst 10.
+// refilled per minute, up to burst at once. The default is 60 per minute,
+// burst 20.
 func WithRateLimit(perMinute, burst int) Option {
 	return func(s *Server) { s.ratePerMinute, s.rateBurst = perMinute, burst }
 }
@@ -47,7 +47,7 @@ func WithRateLimit(perMinute, burst int) Option {
 // New returns a Server serving the embedded site and, if WithPuzzles is given,
 // the game APIs.
 func New(cfg config.Config, opts ...Option) *Server {
-	s := &Server{cfg: cfg, site: web.Files, now: time.Now, ratePerMinute: 30, rateBurst: 10}
+	s := &Server{cfg: cfg, site: web.Files, now: time.Now, ratePerMinute: 60, rateBurst: 20}
 	for _, o := range opts {
 		o(s)
 	}
@@ -67,6 +67,7 @@ func (s *Server) Handler() http.Handler {
 	})
 	mux.HandleFunc("/api/today", s.handleToday)
 	s.registerGuessTheWord(mux)
+	s.registerGames(mux)
 	// Registered without a method so it does not conflict with the API routes,
 	// which handle their own methods (to answer in JSON).
 	files := http.FileServerFS(s.site)
