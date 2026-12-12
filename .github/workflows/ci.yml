@@ -29,7 +29,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
-      - run: docker compose --profile tunnel config -q
+      - run: docker compose config -q
       - run: docker compose build scrumjam
   web:
     name: Web (node tests)
