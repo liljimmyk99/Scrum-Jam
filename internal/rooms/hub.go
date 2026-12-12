@@ -207,6 +207,9 @@ func (h *Hub) Join(code, name string) (Seat, error) {
 		return Seat{}, err
 	}
 	r.lastActivity = h.now()
+	if r.connected() == 0 {
+		r.emptySince = h.now() // time to connect before the room expires
+	}
 	h.log.Info("player_joined", "room", r.id)
 	h.settle(r)
 	return s, nil
@@ -266,8 +269,11 @@ func (h *Hub) sweep() {
 		switch {
 		case h.expired(r):
 			h.closeRoom(r, ReasonExpired)
-		case h.handover(r):
-			h.broadcast(r)
+		default:
+			handedOver := h.handover(r)
+			if h.abandon(r) || handedOver {
+				h.broadcast(r)
+			}
 		}
 	}
 }

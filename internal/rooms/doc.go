@@ -20,7 +20,8 @@
 //   - A host who has been disconnected for 60 s is replaced by the
 //     longest-joined connected player. A host who leaves is replaced at once.
 //   - A round ends when the game says it is done for the players still
-//     connected, or when all its players have left.
+//     connected, or when all its players have left. If all of them have been
+//     disconnected for 60 s while others wait, the room goes back to the lobby.
 //   - A room expires after 30 min without a join, connection or message, or
 //     after 5 min with nobody connected. It is deleted when its last player leaves.
 //

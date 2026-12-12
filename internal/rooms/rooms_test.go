@@ -434,3 +434,36 @@ func TestSlowClient(t *testing.T) {
 		t.Error("latest state missing")
 	}
 }
+
+func TestAbandonedRoundReturnsToLobby(t *testing.T) {
+	f := newFixture(t)
+	c := f.room("tap", 3)
+	c[0].send(`{"type":"start"}`)
+	watcher := f.join(c[0].seat.Code, "Wes")
+	for _, p := range c {
+		p.s.Disconnect()
+	}
+	f.clk.advance(rooms.HostGrace - time.Second)
+	f.hub.Sweep()
+	if got := watcher.read().state.Phase; got != "round" {
+		t.Fatalf("abandoned early: %s", got)
+	}
+	f.clk.advance(time.Second)
+	f.hub.Sweep()
+	if st := watcher.read().state; st.Phase != "lobby" || !st.You.Host {
+		t.Fatalf("still stuck: %+v", st)
+	}
+}
+
+func TestJoinGivesEmptyRoomTimeToConnect(t *testing.T) {
+	f := newFixture(t)
+	c := f.room("tap", 1)
+	c[0].s.Disconnect()
+	f.clk.advance(rooms.EmptyTTL - time.Second)
+	seat, err := f.hub.Join(c[0].seat.Code, "Bo")
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.clk.advance(2 * time.Second)
+	f.connect(seat)
+}

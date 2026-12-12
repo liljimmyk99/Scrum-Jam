@@ -238,6 +238,22 @@ func (h *Hub) handover(r *room) bool {
 	return false
 }
 
+// abandon returns a round to the lobby once all its players have been away for
+// HostGrace and somebody else is waiting; otherwise nobody could end it.
+func (h *Hub) abandon(r *room) bool {
+	if r.phase != PhaseRound || r.connected() == 0 {
+		return false
+	}
+	for _, p := range r.players {
+		if s := r.seat(p.ID); s != nil && (s.out != nil || h.now().Sub(s.disconnectedAt) < HostGrace) {
+			return false
+		}
+	}
+	r.toLobby()
+	h.log.Info("round_abandoned", "room", r.id)
+	return true
+}
+
 // finishIfDone moves a round that is over to results.
 func (h *Hub) finishIfDone(r *room) {
 	if r.phase != PhaseRound {
@@ -273,6 +289,7 @@ func (h *Hub) finishIfDone(r *room) {
 // their snapshot. The hub's lock is held.
 func (h *Hub) settle(r *room) {
 	h.handover(r)
+	h.abandon(r)
 	h.finishIfDone(r)
 	h.broadcast(r)
 }
