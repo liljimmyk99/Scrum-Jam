@@ -202,12 +202,12 @@ function onKeydown(e) {
       pressEnter();
     }
   } else if (e.key === "Backspace") {
-    if (!onControl) {
-      e.preventDefault();
-      pressBackspace();
-    }
+    e.preventDefault();
+    if (onControl) t.blur(); // typing again: the next Enter submits
+    pressBackspace();
   } else if (/^[a-zA-Z]$/.test(e.key)) {
     e.preventDefault();
+    if (onControl) t.blur(); // typing again: the next Enter submits
     pressLetter(e.key);
   }
 }
@@ -274,6 +274,12 @@ async function init() {
     if (b) handleKey(b.dataset.key);
   });
   document.addEventListener("keydown", onKeydown);
+  // A mouse click or tap must not leave focus on these buttons, or a following
+  // Enter would press the button again instead of submitting the guess.
+  // Tab focus is unaffected.
+  for (const id of ["keyboard", "help-toggle", "timer-toggle"]) {
+    $(id).addEventListener("mousedown", (e) => e.preventDefault());
+  }
 
   game = newGame("");
   render();
