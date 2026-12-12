@@ -9,7 +9,7 @@ func TestDefaults(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c.Port != "8080" || c.Location.String() != "America/New_York" || c.PuzzlesDir != "" {
+	if c.Host != "" || c.Port != "8080" || c.Location.String() != "America/New_York" || c.PuzzlesDir != "" {
 		t.Fatalf("got %+v", c)
 	}
 }
@@ -21,8 +21,17 @@ func TestOverrides(t *testing.T) {
 	}
 }
 
+func TestHost(t *testing.T) {
+	for _, h := range []string{"127.0.0.1", "0.0.0.0", "::1", "::", "localhost"} {
+		c, err := FromEnv(env(map[string]string{"HOST": h}))
+		if err != nil || c.Host != h {
+			t.Errorf("HOST=%q: got %q, %v", h, c.Host, err)
+		}
+	}
+}
+
 func TestInvalid(t *testing.T) {
-	for _, m := range []map[string]string{{"PORT": "abc"}, {"PORT": "0"}, {"PORT": "70000"}, {"TZ": "Nowhere/Land"}} {
+	for _, m := range []map[string]string{{"HOST": "example.com"}, {"HOST": "127.0.0.1:8380"}, {"HOST": "[::1]"}, {"HOST": " 127.0.0.1"}, {"PORT": "abc"}, {"PORT": "0"}, {"PORT": "70000"}, {"TZ": "Nowhere/Land"}} {
 		if _, err := FromEnv(env(m)); err == nil {
 			t.Errorf("%v: expected error", m)
 		}

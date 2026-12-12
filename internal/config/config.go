@@ -3,12 +3,16 @@ package config
 
 import (
 	"fmt"
+	"net/netip"
 	"strconv"
 	"time"
 )
 
 // Config holds the process settings.
 type Config struct {
+	// Host is HOST, the address to listen on: an IP address or "localhost";
+	// default empty (all interfaces).
+	Host     string
 	Port     string         // PORT, default 8080
 	Location *time.Location // TZ, the zone that decides "today's puzzle"; default America/New_York
 	// PuzzlesDir is PUZZLES_DIR, a directory holding <game>/YYYY-MM-DD.json
@@ -26,6 +30,12 @@ func FromEnv(getenv func(string) string) (Config, error) {
 	if n, err := strconv.Atoi(port); err != nil || n < 1 || n > 65535 {
 		return Config{}, fmt.Errorf("PORT must be 1-65535")
 	}
+	host := getenv("HOST")
+	if host != "" && host != "localhost" {
+		if _, err := netip.ParseAddr(host); err != nil {
+			return Config{}, fmt.Errorf("HOST must be an IP address or localhost")
+		}
+	}
 	tz := getenv("TZ")
 	if tz == "" {
 		tz = "America/New_York"
@@ -34,5 +44,5 @@ func FromEnv(getenv func(string) string) (Config, error) {
 	if err != nil {
 		return Config{}, fmt.Errorf("TZ is not a known time zone")
 	}
-	return Config{Port: port, Location: loc, PuzzlesDir: getenv("PUZZLES_DIR")}, nil
+	return Config{Host: host, Port: port, Location: loc, PuzzlesDir: getenv("PUZZLES_DIR")}, nil
 }
