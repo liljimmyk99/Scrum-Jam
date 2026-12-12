@@ -132,30 +132,39 @@ func (s *Server) limited(method string, h http.HandlerFunc) http.HandlerFunc {
 	}
 }
 
-// puzzleFor validates the date, hides future days, and loads the puzzle. On
-// failure it has already written the response.
-func (s *Server) puzzleFor(w http.ResponseWriter, r *http.Request) (date string, p guesstheword.Puzzle, ok bool) {
+// rawPuzzle validates the date, hides future days, and loads game's puzzle
+// file. On failure it has already written the response.
+func (s *Server) rawPuzzle(w http.ResponseWriter, r *http.Request, game string) (date string, raw json.RawMessage, ok bool) {
 	date = r.PathValue("date")
 	if !puzzles.ValidDate(date) {
 		writeErr(w, http.StatusBadRequest, errBadDate)
-		return "", p, false
+		return "", nil, false
 	}
 	// ISO dates compare correctly as strings. Future days are 404 so
 	// tomorrow's answer cannot be probed.
 	if date > s.now().In(s.cfg.Location).Format("2006-01-02") {
 		writeErr(w, http.StatusNotFound, errNotFound)
-		return "", p, false
+		return "", nil, false
 	}
-	raw, err := s.puzzles.ForDate(guesstheword.Game, date)
+	raw, err := s.puzzles.ForDate(game, date)
 	if err != nil {
 		if errors.Is(err, puzzles.ErrNotFound) {
 			writeErr(w, http.StatusNotFound, errNotFound)
 		} else {
 			writeErr(w, http.StatusInternalServerError, errInternal)
 		}
+		return "", nil, false
+	}
+	return date, raw, true
+}
+
+// puzzleFor is rawPuzzle for Guess the Word, decoded.
+func (s *Server) puzzleFor(w http.ResponseWriter, r *http.Request) (date string, p guesstheword.Puzzle, ok bool) {
+	date, raw, ok := s.rawPuzzle(w, r, guesstheword.Game)
+	if !ok {
 		return "", p, false
 	}
-	p, err = guesstheword.ParsePuzzle(raw)
+	p, err := guesstheword.ParsePuzzle(raw)
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, errInternal)
 		return "", p, false
@@ -176,28 +185,8 @@ func (s *Server) handleGuess(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	ct := r.Header.Get("Content-Type")
-	if i := strings.IndexByte(ct, ';'); i >= 0 {
-		ct = ct[:i]
-	}
-	if strings.ToLower(strings.TrimSpace(ct)) != "application/json" {
-		writeErr(w, http.StatusUnsupportedMediaType, errMediaType)
-		return
-	}
-
-	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxGuessBody))
-	dec.DisallowUnknownFields()
 	var req guessRequest
-	if err := dec.Decode(&req); err != nil {
-		writeBodyErr(w, err)
-		return
-	}
-	if _, err := dec.Token(); err != io.EOF { // trailing data of any kind
-		if err == nil {
-			writeErr(w, http.StatusBadRequest, errBadJSON)
-		} else {
-			writeBodyErr(w, err)
-		}
+	if !decodeBody(w, r, maxGuessBody, &req) {
 		return
 	}
 
@@ -228,6 +217,36 @@ func (s *Server) handleGuess(w http.ResponseWriter, r *http.Request) {
 		out.Answer = p.Answer
 	}
 	writeJSON(w, http.StatusOK, out)
+}
+
+// decodeBody reads a single JSON value of at most limit bytes into v, rejecting
+// other content types, unknown fields and trailing data. On failure it has
+// already written the response.
+func decodeBody(w http.ResponseWriter, r *http.Request, limit int64, v any) bool {
+	ct := r.Header.Get("Content-Type")
+	if i := strings.IndexByte(ct, ';'); i >= 0 {
+		ct = ct[:i]
+	}
+	if strings.ToLower(strings.TrimSpace(ct)) != "application/json" {
+		writeErr(w, http.StatusUnsupportedMediaType, errMediaType)
+		return false
+	}
+
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, limit))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(v); err != nil {
+		writeBodyErr(w, err)
+		return false
+	}
+	if _, err := dec.Token(); err != io.EOF { // trailing data of any kind
+		if err == nil {
+			writeErr(w, http.StatusBadRequest, errBadJSON)
+		} else {
+			writeBodyErr(w, err)
+		}
+		return false
+	}
+	return true
 }
 
 func writeBodyErr(w http.ResponseWriter, err error) {

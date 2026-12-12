@@ -1,0 +1,212 @@
+/* The frame and pieces every game shares. Uses only variables from theme.css. */
+[hidden] {
+  display: none !important;
+}
+
+.game {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.game > * {
+  width: 100%;
+}
+
+.game-wide {
+  max-width: var(--content-wide);
+}
+
+.game-wide > :not(.game-area) {
+  max-width: var(--content-width);
+}
+
+.game-header {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.game-back {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-min);
+  justify-self: start;
+}
+
+.game-title {
+  font-size: var(--text-xl);
+}
+
+.game-tag {
+  padding: var(--space-1) var(--space-3);
+  border: var(--border-width) solid var(--color-purple);
+  border-radius: var(--radius-pill);
+  color: var(--color-purple);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.game-timer {
+  color: var(--color-muted);
+}
+
+.game-error {
+  min-height: var(--touch-min);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-orange);
+  font-weight: 600;
+  text-align: center;
+}
+
+.game-area {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.game-area:empty {
+  display: none;
+}
+
+/* A stacked list inside the play area spans its full width. */
+.game-area > .game-area {
+  width: 100%;
+  align-items: stretch;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Board beside a side panel; stacks on narrow screens. */
+.split {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: center;
+  gap: var(--space-7);
+  width: 100%;
+}
+
+.side {
+  flex: 1 1 17rem;
+  min-width: 0;
+  max-width: 24rem;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.field {
+  flex: 1 1 14rem;
+  min-width: 0;
+  min-height: var(--touch-min);
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-bg);
+  border: var(--border-width) solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  font-size: var(--text-lg);
+}
+
+/* Colorblind safety: orange "present" tiles that are .marked carry a corner dot. */
+.marked {
+  position: relative;
+}
+
+.marked.tile-present::after {
+  content: "";
+  position: absolute;
+  top: var(--space-1);
+  right: var(--space-1);
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-on-accent);
+}
+
+/* Ending panel */
+.game-ending h2:focus {
+  outline: none;
+}
+
+.game-share {
+  margin: 0;
+  white-space: pre-wrap;
+  user-select: all;
+  font-family: var(--font-mono);
+}
+
+.game-copied {
+  color: var(--color-green);
+  font-weight: 600;
+}
+
+/* On-screen keyboard */
+.kb {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: center;
+  width: 100%;
+}
+
+.kb-row {
+  display: flex;
+  gap: var(--space-1);
+  justify-content: center;
+  width: 100%;
+}
+
+.kb-key {
+  position: relative;
+  flex: 1 1 0;
+  max-width: 3rem;
+  min-width: var(--touch-min);
+  min-height: var(--touch-min);
+  height: 3.25rem;
+  padding: 0;
+  font-family: var(--font-mono);
+  text-transform: uppercase;
+}
+
+.kb-key-wide {
+  flex-grow: 1.6;
+  max-width: 4.5rem;
+  font-size: var(--text-sm);
+}
+
+/* Narrow phones: 10 keys must fit, so the 44px minimum yields only to the
+   viewport via flex-shrink (keys stay at least 44px tall). */
+@media (max-width: 30rem) {
+  .kb-key {
+    min-width: 0;
+  }
+}
+
+/* A key or button showing a game state keeps that state's colors; .btn in
+   theme.css would otherwise win. */
+.btn.tile-correct {
+  background: var(--color-green);
+  border-color: var(--color-green);
+  color: var(--color-on-accent);
+}
+
+.btn.tile-present {
+  background: var(--color-orange);
+  border-color: var(--color-orange);
+  color: var(--color-on-accent);
+}
+
+.btn.tile-absent {
+  background: var(--color-absent);
+  border-color: var(--color-absent);
+  color: var(--color-text);
+}

@@ -6,8 +6,7 @@
 // it is reported as skipped instead. Running the generator twice is therefore
 // safe, and the second run writes nothing.
 //
-// To add a game (Four at Once, Word Hunt, Guess the Equation), implement Game
-// and add it to Registry.
+// To add a game, implement Game in its own file and call register from init.
 package gen
 
 import (
@@ -39,12 +38,16 @@ type Game interface {
 	Puzzle(day int, date time.Time) (any, error)
 }
 
+var registry = map[string]Game{}
+
+// register adds a generator; each generator file calls it from init.
+func register(g Game) { registry[g.Name()] = g }
+
 // Registry maps a game name to its generator.
 func Registry() map[string]Game {
-	games := []Game{GuessTheWord{}}
-	m := make(map[string]Game, len(games))
-	for _, g := range games {
-		m[g.Name()] = g
+	m := make(map[string]Game, len(registry))
+	for k, v := range registry {
+		m[k] = v
 	}
 	return m
 }

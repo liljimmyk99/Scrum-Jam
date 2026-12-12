@@ -2,23 +2,17 @@
 // object as an argument so tests can pass fakes; every access is wrapped so
 // private mode, quota errors or a missing storage never break the game.
 import { MAX_ATTEMPTS, WORD_LENGTH } from "./gtw-state.js";
+import { getStorage, storageKey as key } from "./shared/storage.js";
 
 const VERSION = 1;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const WORD_RE = /^[A-Z]{5}$/;
 const STATES = ["correct", "present", "absent"];
 
-export function storageKey(date) {
-  return `scrumjam:guess-the-word:${date}`;
-}
+export { getStorage };
 
-/** localStorage if it is usable, else null (it can throw on access). */
-export function getStorage() {
-  try {
-    return window.localStorage || null;
-  } catch {
-    return null;
-  }
+export function storageKey(date) {
+  return key("guess-the-word", date);
 }
 
 function validRow(row) {

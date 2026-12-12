@@ -88,8 +88,4 @@ export function describeRow(index, row) {
   return `Guess ${index + 1}: ${parts.join(", ")}.`;
 }
 
-/** m:ss for a number of seconds. */
-export function formatElapsed(totalSeconds) {
-  const s = Math.max(0, Math.floor(totalSeconds));
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-}
+export { formatElapsed } from "./shared/format.js";

@@ -9,13 +9,13 @@ import {
   backspace,
   describeRow,
   errorMessage,
-  formatElapsed,
   isOver,
   keyStates,
   newGame,
   nextAttempt,
   typeLetter,
 } from "./gtw-state.js";
+import { buildKeyboard, onKey, wireCopy, wireHelp, wireTimer, keepFocus } from "./shared/widgets.js";
 
 const $ = (id) => document.getElementById(id);
 const boardEl = $("board");
@@ -28,10 +28,11 @@ const KEY_ROWS = ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"];
 const storage = getStorage();
 let game = null;
 let current = "";
+let timer = null;
 let busy = false;
 let tiles = []; // tiles[row][col]
 let rowEls = [];
-const keyEls = {};
+let keyEls = new Map();
 
 /* ---------- build ---------- */
 
@@ -46,7 +47,7 @@ function buildBoard() {
     const cells = [];
     for (let c = 0; c < WORD_LENGTH; c++) {
       const tile = document.createElement("div");
-      tile.className = "tile gtw-tile";
+      tile.className = "tile marked gtw-tile";
       tile.setAttribute("role", "gridcell");
       rowEl.appendChild(tile);
       cells.push(tile);
@@ -57,29 +58,11 @@ function buildBoard() {
   }
 }
 
-function makeKey(label, value, wide) {
-  const b = document.createElement("button");
-  b.type = "button";
-  b.className = "btn gtw-key" + (wide ? " gtw-key-wide" : "");
-  b.dataset.key = value;
-  b.textContent = label;
-  if (value === "ENTER") b.setAttribute("aria-label", "Enter");
-  else if (value === "BACKSPACE") b.setAttribute("aria-label", "Backspace");
-  else b.setAttribute("aria-label", value);
-  keyEls[value] = b;
-  return b;
-}
-
-function buildKeyboard() {
-  keyboardEl.textContent = "";
-  KEY_ROWS.forEach((letters, i) => {
-    const row = document.createElement("div");
-    row.className = "gtw-keys";
-    if (i === 2) row.appendChild(makeKey("Enter", "ENTER", true));
-    for (const ch of letters) row.appendChild(makeKey(ch, ch, false));
-    if (i === 2) row.appendChild(makeKey("⌫", "BACKSPACE", true));
-    keyboardEl.appendChild(row);
-  });
+function keyboardRows() {
+  const rows = KEY_ROWS.map((letters) => [...letters]);
+  rows[2].unshift({ label: "Enter", value: "ENTER", name: "Enter", wide: true });
+  rows[2].push({ label: "⌫", value: "BACKSPACE", name: "Backspace", wide: true });
+  return rows;
 }
 
 /* ---------- render ---------- */
@@ -116,12 +99,12 @@ function render() {
     }
   }
   const best = keyStates(game);
-  for (const letter of Object.keys(keyEls)) {
-    if (letter.length === 1) setState(keyEls[letter], best[letter] || null);
+  for (const [letter, key] of keyEls) {
+    if (letter.length === 1) setState(key, best[letter] || null);
   }
   renderEnding();
   const lock = over || !game.date;
-  for (const el of Object.values(keyEls)) el.disabled = lock;
+  for (const el of keyEls.values()) el.disabled = lock;
 }
 
 function showError(msg) {
@@ -135,50 +118,11 @@ function announce(msg) {
 /* ---------- ending ---------- */
 
 const endingEl = $("ending");
-const copiedEl = $("copied");
-const shareEl = $("share-text");
-let copiedTimer = null;
 
 function renderEnding() {
   const over = isOver(game);
   endingEl.hidden = !over;
   if (over) $("ending-title").textContent = endingHeadline(game);
-}
-
-async function copyText(text) {
-  try {
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch {
-    // Fall back below (insecure context, permission denied, old browser).
-  }
-  const ta = document.createElement("textarea");
-  ta.value = text;
-  ta.setAttribute("readonly", "");
-  ta.className = "gtw-sr";
-  document.body.appendChild(ta);
-  ta.select();
-  let ok = false;
-  try {
-    ok = document.execCommand("copy");
-  } catch {
-    ok = false;
-  }
-  ta.remove();
-  return ok;
-}
-
-async function onCopy() {
-  const text = shareText(game);
-  const ok = await copyText(text);
-  copiedEl.textContent = ok ? "Copied" : "Could not copy. Select the text below.";
-  // Show the result itself when it could not be copied for the player.
-  shareEl.textContent = ok ? "" : text;
-  shareEl.hidden = ok;
-  clearTimeout(copiedTimer);
-  copiedTimer = setTimeout(() => {
-    copiedEl.textContent = "";
-  }, 3000);
 }
 
 /* ---------- input ---------- */
@@ -190,7 +134,7 @@ function locked() {
 function pressLetter(ch) {
   if (locked()) return;
   showError("");
-  startTimer();
+  timer.start();
   current = typeLetter(current, ch);
   render();
 }
@@ -217,7 +161,7 @@ async function pressEnter() {
     game = applyGuess(game, guess, reply);
     current = "";
     announce(describeRow(game.rows.length - 1, game.rows[game.rows.length - 1]));
-    if (isOver(game)) stopTimer();
+    if (isOver(game)) timer.stop();
     saveGame(storage, game);
     onGameChanged();
   } catch (err) {
@@ -244,100 +188,25 @@ function handleKey(value) {
   else pressLetter(value);
 }
 
-function onKeydown(e) {
-  if (e.key === "Escape") {
-    closeHelp();
-    return;
-  }
-  if (e.ctrlKey || e.metaKey || e.altKey) return;
-  const t = e.target;
-  const onControl = t instanceof HTMLElement && (t.tagName === "BUTTON" || t.tagName === "A");
-  if (e.key === "Enter") {
-    // A focused button or link handles Enter itself via click.
-    if (!onControl) {
-      e.preventDefault();
-      pressEnter();
-    }
-  } else if (e.key === "Backspace") {
-    e.preventDefault();
-    if (onControl) t.blur(); // typing again: the next Enter submits
-    pressBackspace();
-  } else if (/^[a-zA-Z]$/.test(e.key)) {
-    e.preventDefault();
-    if (onControl) t.blur(); // typing again: the next Enter submits
-    pressLetter(e.key);
-  }
-}
-
-/* ---------- help panel ---------- */
-
-const helpEl = $("help");
-const helpToggle = $("help-toggle");
-
-function setHelp(open) {
-  helpEl.hidden = !open;
-  helpToggle.setAttribute("aria-expanded", String(open));
-}
-
-function closeHelp() {
-  if (!helpEl.hidden) {
-    setHelp(false);
-    helpToggle.focus();
-  }
-}
-
-/* ---------- timer (optional, off by default) ---------- */
-
-const timerToggle = $("timer-toggle");
-const timerEl = $("timer");
-let timerOn = false;
-let timerStart = null;
-let timerHandle = null;
-
-function tickTimer() {
-  timerEl.textContent = formatElapsed(timerStart === null ? 0 : (Date.now() - timerStart) / 1000);
-}
-
-function startTimer() {
-  if (timerStart !== null) return;
-  timerStart = Date.now();
-  timerHandle = setInterval(tickTimer, 1000);
-  tickTimer();
-}
-
-function stopTimer() {
-  if (timerHandle !== null) clearInterval(timerHandle);
-  timerHandle = null;
-  if (timerStart !== null) tickTimer();
-}
-
-function setTimerVisible(on) {
-  timerOn = on;
-  timerToggle.setAttribute("aria-pressed", String(on));
-  $("timer-label").textContent = on ? "on" : "off";
-  timerEl.hidden = !on;
+function onPhysicalKey(key) {
+  if (key === "Enter") pressEnter();
+  else if (key === "Backspace") pressBackspace();
+  else if (/^[a-zA-Z]$/.test(key)) pressLetter(key);
+  else return false;
+  return true;
 }
 
 /* ---------- start ---------- */
 
 async function init() {
   buildBoard();
-  buildKeyboard();
-  helpToggle.addEventListener("click", () => setHelp(helpEl.hidden));
-  $("help-close").addEventListener("click", closeHelp);
-  $("copy-result").addEventListener("click", onCopy);
-  timerToggle.addEventListener("click", () => setTimerVisible(!timerOn));
-  keyboardEl.addEventListener("click", (e) => {
-    const b = e.target instanceof Element ? e.target.closest("button[data-key]") : null;
-    if (b) handleKey(b.dataset.key);
-  });
-  document.addEventListener("keydown", onKeydown);
-  // A mouse click or tap must not leave focus on these buttons, or a following
-  // Enter would press the button again instead of submitting the guess.
-  // Tab focus is unaffected.
-  for (const id of ["keyboard", "help-toggle", "timer-toggle"]) {
-    $(id).addEventListener("mousedown", (e) => e.preventDefault());
-  }
+  keyEls = buildKeyboard($("keyboard"), keyboardRows(), handleKey);
+  wireHelp($("help"), $("help-toggle"), $("help-close"));
+  wireCopy($("copy-result"), $("copied"), $("share-text"), () => shareText(game));
+  timer = wireTimer($("timer-toggle"), $("timer-label"), $("timer"));
+  keepFocus($("help-toggle"));
+  keepFocus($("timer-toggle"));
+  onKey(onPhysicalKey);
 
   game = newGame("");
   render();
