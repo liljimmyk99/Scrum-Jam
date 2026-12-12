@@ -113,13 +113,14 @@ On the server, with the UUID from step 3:
 
 ```bash
 UUID=<TUNNEL-UUID>
+NAME=scrumjam.example.com   # the real hostname
 sudo install -d -m 0700 /etc/cloudflared
 sudo install -m 0600 ~/cloudflared-config.example.yml /etc/cloudflared/config.yml
 sudo install -m 0600 ~/.cloudflared/$UUID.json /etc/cloudflared/$UUID.json
-sudo sed -i "s/<TUNNEL-UUID>/$UUID/g; s/scrumjam\.example\.com/YOUR-HOSTNAME/" /etc/cloudflared/config.yml
+sudo sed -i "s/<TUNNEL-UUID>/$UUID/g; s/scrumjam\.example\.com/$NAME/" /etc/cloudflared/config.yml
 rm ~/cloudflared-config.example.yml ~/.cloudflared/$UUID.json
 sudo cloudflared tunnel --config /etc/cloudflared/config.yml ingress validate
-sudo cloudflared tunnel --config /etc/cloudflared/config.yml ingress rule https://scrumjam.example.com   # matches the 127.0.0.1:8380 rule
+sudo cloudflared tunnel --config /etc/cloudflared/config.yml ingress rule https://$NAME   # matches the 127.0.0.1:8380 rule
 ```
 
 The service address is `127.0.0.1`, not `localhost`: the app listens on IPv4 loopback only, and `localhost` may resolve to `::1`.

@@ -38,6 +38,7 @@ Nothing outstanding.
 - **Public exposure.** There is no authentication: everyone who learns the hostname can play, and hostnames are discoverable (certificate transparency logs). Cloudflare terminates TLS, so it sees all traffic, including visitor addresses and guesses, and the Cloudflare account controls the public DNS name (protect it with two-factor authentication).
 - **Tunnel credential on an unencrypted disk.** `/etc/cloudflared/<UUID>.json` sits on the OS disk, not under `/srv`, so the site comes back after a reboot without unlocking. Someone with the disk could run the tunnel and serve their own content on the hostname until it is revoked by deleting the tunnel (`docs/deploy.md`).
 - **Local processes can spoof `CF-Connecting-IP`.** Anything on the server that can connect to `127.0.0.1:8380` (another app on the host network, a user with an SSH forward) is trusted like `cloudflared` and can pick its rate-limit bucket. Acceptable: it needs a foothold on the server and only weakens the rate limit.
+- **The tunnel publishes whatever listens on port 8380.** While Scrum Jam is stopped or restarting, another process on the server that binds it would be public. The port is reserved for Scrum Jam on this host.
 - **cloudflared runs as root** with the unit its own installer writes, unsandboxed, and is updated by hand through apt.
 
 ## Notes
