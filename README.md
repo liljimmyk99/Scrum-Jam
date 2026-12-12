@@ -10,6 +10,6 @@ docker compose up -d --build   # as on the server: http://localhost:8380
 
 ## Deploy
 
-The server runs the app as a Docker container; see [docs/deploy.md](docs/deploy.md). The image holds the front end, the puzzles and the time zone database, so puzzles added or changed under `puzzles/` need a rebuild. `PUZZLES_DIR` reads them from disk instead; `HOST` sets the listen address (default: all interfaces).
+The server runs the app as a Docker container from `/opt/stacks/Scrum-Jam`; see [docs/deploy.md](docs/deploy.md). The checkout needs a `.env` (copy [.env.example](.env.example)), or the server's `srv-unlock` script skips it. The image holds the front end, the puzzles and the time zone database, so puzzles added or changed under `puzzles/` need a rebuild. `PUZZLES_DIR` reads them from disk instead; `HOST` sets the listen address (default: all interfaces).
 
 Rules, layout and scope: [AGENTS.md](AGENTS.md). Security notes: [docs/security.md](docs/security.md).

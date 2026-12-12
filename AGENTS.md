@@ -20,7 +20,6 @@ puzzles/<game>/      one JSON file per day: YYYY-MM-DD.json (embedded by puzzles
 tools/               generators (tools/genpuzzles); tools/wscheck (tunnel test server, not part of the app)
 web/                 embedded front end: *.html, css/, js/ (ES modules; pure logic in gtw-*.js)
 web/test/            node --test unit tests for the pure JS modules (not embedded)
-deploy/              cloudflared config example (Dockerfile and compose.yaml are at the root)
 docs/                security notes, deploy runbook
 ```
 
@@ -28,7 +27,7 @@ docs/                security notes, deploy runbook
 
 Go standard library `net/http` only (no framework); static files from `embed.FS`; vanilla JS modules, no build step. `HOST` (default empty: all interfaces), `PORT` (default 8080) and `TZ` (default America/New_York, decides "today's puzzle"). `PUZZLES_DIR` reads puzzles from disk instead of the embedded copy. `TRUST_CLOUDFLARE=1` (set in `compose.yaml`) takes the rate-limit client IP from `CF-Connecting-IP` for connections from `TRUSTED_PROXY` (unset: loopback).
 
-Deployment (M2): Docker Compose on the Ubuntu Mac mini (`Dockerfile`: one static binary in an empty image), exposed through a Cloudflare Tunnel container.
+Deployment (M2): Docker Compose on the Ubuntu Mac mini (`Dockerfile`: one static binary in an empty image), exposed through the Cloudflare Tunnel already running on that server.
 
 ## 4. Rules for agents
 
