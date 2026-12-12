@@ -51,7 +51,7 @@ func main() {
 		_ = httpSrv.Shutdown(shutdown)
 	}()
 
-	log.Info("listening", "host", cfg.Host, "port", cfg.Port, "tz", cfg.Location.String())
+	log.Info("listening", "host", cfg.Host, "port", cfg.Port, "tz", cfg.Location.String(), "trustCloudflare", cfg.TrustCloudflare)
 	if err := httpSrv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		log.Error("serve", "errType", "listen")
 		os.Exit(1)

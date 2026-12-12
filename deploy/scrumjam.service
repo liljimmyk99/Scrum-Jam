@@ -10,6 +10,9 @@ ExecStart=/usr/local/bin/scrumjam
 Environment=HOST=127.0.0.1
 Environment=PORT=8380
 Environment=TZ=America/New_York
+# Rate limit by CF-Connecting-IP, only for connections from loopback
+# (cloudflared); see docs/security.md.
+Environment=TRUST_CLOUDFLARE=1
 Restart=always
 RestartSec=5
 SyslogIdentifier=scrumjam

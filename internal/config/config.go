@@ -19,6 +19,10 @@ type Config struct {
 	// puzzle files to read instead of the ones embedded in the binary; default
 	// empty (use the embedded files).
 	PuzzlesDir string
+	// TrustCloudflare is TRUST_CLOUDFLARE=1: take the client IP used for rate
+	// limiting from CF-Connecting-IP when the connection comes from loopback
+	// (cloudflared); default off.
+	TrustCloudflare bool
 }
 
 // FromEnv builds a Config from getenv (os.Getenv in production).
@@ -44,5 +48,9 @@ func FromEnv(getenv func(string) string) (Config, error) {
 	if err != nil {
 		return Config{}, fmt.Errorf("TZ is not a known time zone")
 	}
-	return Config{Host: host, Port: port, Location: loc, PuzzlesDir: getenv("PUZZLES_DIR")}, nil
+	trust := getenv("TRUST_CLOUDFLARE")
+	if trust != "" && trust != "0" && trust != "1" {
+		return Config{}, fmt.Errorf("TRUST_CLOUDFLARE must be 0 or 1")
+	}
+	return Config{Host: host, Port: port, Location: loc, PuzzlesDir: getenv("PUZZLES_DIR"), TrustCloudflare: trust == "1"}, nil
 }

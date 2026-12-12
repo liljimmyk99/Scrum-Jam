@@ -9,7 +9,7 @@ func TestDefaults(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c.Host != "" || c.Port != "8080" || c.Location.String() != "America/New_York" || c.PuzzlesDir != "" {
+	if c.Host != "" || c.Port != "8080" || c.Location.String() != "America/New_York" || c.PuzzlesDir != "" || c.TrustCloudflare {
 		t.Fatalf("got %+v", c)
 	}
 }
@@ -30,8 +30,17 @@ func TestHost(t *testing.T) {
 	}
 }
 
+func TestTrustCloudflare(t *testing.T) {
+	for v, want := range map[string]bool{"": false, "0": false, "1": true} {
+		c, err := FromEnv(env(map[string]string{"TRUST_CLOUDFLARE": v}))
+		if err != nil || c.TrustCloudflare != want {
+			t.Errorf("TRUST_CLOUDFLARE=%q: got %v, %v", v, c.TrustCloudflare, err)
+		}
+	}
+}
+
 func TestInvalid(t *testing.T) {
-	for _, m := range []map[string]string{{"HOST": "example.com"}, {"HOST": "127.0.0.1:8380"}, {"HOST": "[::1]"}, {"HOST": " 127.0.0.1"}, {"PORT": "abc"}, {"PORT": "0"}, {"PORT": "70000"}, {"TZ": "Nowhere/Land"}} {
+	for _, m := range []map[string]string{{"TRUST_CLOUDFLARE": "true"}, {"TRUST_CLOUDFLARE": " 1"}, {"HOST": "example.com"}, {"HOST": "127.0.0.1:8380"}, {"HOST": "[::1]"}, {"HOST": " 127.0.0.1"}, {"PORT": "abc"}, {"PORT": "0"}, {"PORT": "70000"}, {"TZ": "Nowhere/Land"}} {
 		if _, err := FromEnv(env(m)); err == nil {
 			t.Errorf("%v: expected error", m)
 		}
