@@ -1,0 +1,97 @@
+/* Guess by Meaning. Tiers: Hot orange, Warm green, Cool blue, Cold grey; each
+   row also names its tier, so the color is never the only signal. */
+.meaning-form,
+.meaning-board {
+  width: 100%;
+}
+
+.meaning-form {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.meaning-latest {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.meaning-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.meaning-title {
+  font-size: var(--text-lg);
+}
+
+.meaning-list {
+  padding: 0;
+  list-style: none;
+}
+
+.meaning-row {
+  display: grid;
+  grid-template-columns: minmax(0, 8rem) minmax(0, 1fr) 6rem;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-2);
+  border-bottom: var(--border-width) solid var(--color-border);
+}
+
+.meaning-new {
+  background: var(--color-active);
+  text-decoration: underline;
+}
+
+.meaning-word {
+  font-size: var(--text-lg);
+  overflow-wrap: anywhere;
+}
+
+.meaning-bar {
+  width: 100%;
+  height: var(--space-3);
+  background: var(--color-tile);
+  border-radius: var(--radius-pill);
+}
+
+.meaning-hot {
+  fill: var(--color-orange);
+}
+
+.meaning-warm {
+  fill: var(--color-green);
+}
+
+.meaning-cool {
+  fill: var(--color-blue);
+}
+
+.meaning-cold {
+  fill: var(--color-outline);
+}
+
+.meaning-value {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.meaning-tier {
+  color: var(--color-muted);
+}
+
+@media (max-width: 30rem) {
+  .meaning-row {
+    grid-template-columns: minmax(0, 6.5rem) minmax(0, 1fr) 5rem;
+    gap: var(--space-2);
+  }
+
+  .meaning-word,
+  .meaning-value {
+    font-size: var(--text-sm);
+  }
+}
