@@ -1,0 +1,129 @@
+/* Find the Theme. Found words take a color and a number; hints and revealed
+   words also differ by border style, so color is never the only signal. */
+.ftt-board {
+  display: flex;
+  flex: 1 1 18rem;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+  max-width: 28rem;
+}
+
+.ftt-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.ftt-cell {
+  position: relative;
+  aspect-ratio: 1;
+  min-height: var(--touch-min);
+  padding: 0;
+  background: var(--color-tile);
+  border: var(--focus-width) solid var(--color-border-strong);
+  border-radius: var(--radius-pill);
+  color: var(--color-text);
+  font-size: var(--text-xl);
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.ftt-cell:disabled {
+  cursor: default;
+}
+
+.ftt-mark {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  line-height: 1;
+}
+
+.ftt-color-0,
+.ftt-color-1,
+.ftt-color-2,
+.ftt-color-3 {
+  color: var(--color-on-accent);
+}
+
+.ftt-color-0 {
+  background: var(--color-blue);
+  border-color: var(--color-blue);
+}
+
+.ftt-color-1 {
+  background: var(--color-orange);
+  border-color: var(--color-orange);
+}
+
+.ftt-color-2 {
+  background: var(--color-green);
+  border-color: var(--color-green);
+}
+
+.ftt-color-3 {
+  background: var(--color-purple);
+  border-color: var(--color-purple);
+}
+
+.ftt-hinted {
+  border-style: dashed;
+  border-color: var(--color-orange);
+}
+
+.ftt-revealed {
+  border-style: dotted;
+  border-color: var(--color-muted);
+}
+
+.ftt-cell[aria-pressed="true"] {
+  background: var(--color-text);
+  border-color: var(--color-text);
+  color: var(--color-on-accent);
+}
+
+.ftt-input {
+  text-transform: uppercase;
+}
+
+.ftt-theme {
+  font-size: var(--text-xl);
+  font-weight: 600;
+}
+
+.ftt-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: 0;
+  list-style: none;
+}
+
+.ftt-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.ftt-swatch {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--space-6);
+  height: var(--space-6);
+  border: var(--border-width) solid var(--color-outline);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+}
+
+@media (max-width: 30rem) {
+  .ftt-cell {
+    font-size: var(--text-lg);
+  }
+}
