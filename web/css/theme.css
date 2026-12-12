@@ -1,1 +1,265 @@
-/* Filled in by the shared theme stylesheet change (issue #2). */
+/* Scrum Jam shared theme. Dark mode only. Every color and spacing value lives
+   in the :root block; the rest of the file (and every page) uses var(--...). */
+:root {
+  color-scheme: dark;
+
+  /* Surfaces */
+  --color-bg: #0b1220;
+  --color-card: #0e1627;
+  --color-tile: #162033;
+  --color-border: #1e2a44;
+  --color-border-strong: #2a3857;
+
+  /* Text */
+  --color-text: #e8edf5;
+  --color-muted: #a9b6cc;
+  --color-on-accent: #0b1220; /* dark text on colored backgrounds (contrast) */
+
+  /* Accents */
+  --color-blue: #3b82f6;
+  --color-green: #4cbb17; /* kelly green */
+  --color-orange: #ff8a1f;
+  --color-purple: #a855f7;
+  --color-absent: #3a4660; /* "not in word" */
+
+  /* Spacing scale */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+
+  /* Radii */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+
+  /* Sizing */
+  --touch-min: 44px;
+  --border-width: 1px;
+  --focus-width: 2px;
+  --content-width: 40rem;
+
+  /* Typography */
+  --font-sans: "Geist", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.75rem;
+  --text-2xl: 2.25rem;
+  --leading: 1.5;
+  --leading-tight: 1.2;
+}
+
+/* Reset */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+* {
+  margin: 0;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  min-height: 100vh;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  line-height: var(--leading);
+  -webkit-font-smoothing: antialiased;
+}
+
+img,
+svg,
+canvas {
+  display: block;
+  max-width: 100%;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+/* Typography */
+h1,
+h2,
+h3 {
+  line-height: var(--leading-tight);
+  font-weight: 700;
+}
+
+h1 {
+  font-size: var(--text-2xl);
+}
+
+h2 {
+  font-size: var(--text-xl);
+}
+
+h3 {
+  font-size: var(--text-lg);
+}
+
+a {
+  color: var(--color-blue);
+}
+
+code,
+kbd,
+.mono {
+  font-family: var(--font-mono);
+}
+
+:focus-visible {
+  outline: var(--focus-width) solid var(--color-blue);
+  outline-offset: var(--focus-width);
+}
+
+/* Layout */
+main {
+  max-width: var(--content-width);
+  margin: 0 auto;
+  padding: var(--space-5) var(--space-4);
+}
+
+.stack > * + * {
+  margin-top: var(--space-4);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.text-muted {
+  color: var(--color-muted);
+}
+
+.text-mono {
+  font-family: var(--font-mono);
+}
+
+/* Cards */
+.card {
+  background: var(--color-card);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5);
+}
+
+/* Tiles (e.g. letter tiles) */
+.tile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--touch-min);
+  min-height: var(--touch-min);
+  background: var(--color-tile);
+  border: var(--border-width) solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  color: var(--color-text);
+  font-family: var(--font-mono);
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.tile-correct {
+  background: var(--color-green);
+  border-color: var(--color-green);
+  color: var(--color-on-accent);
+}
+
+.tile-present {
+  background: var(--color-orange);
+  border-color: var(--color-orange);
+  color: var(--color-on-accent);
+}
+
+.tile-absent {
+  background: var(--color-absent);
+  border-color: var(--color-absent);
+  color: var(--color-text);
+}
+
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--touch-min);
+  min-width: var(--touch-min);
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-tile);
+  border: var(--border-width) solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  color: var(--color-text);
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.btn:hover {
+  border-color: var(--color-muted);
+}
+
+.btn:disabled,
+.btn[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn-primary,
+.btn-success,
+.btn-warning,
+.btn-accent {
+  color: var(--color-on-accent);
+}
+
+.btn-primary {
+  background: var(--color-blue);
+  border-color: var(--color-blue);
+}
+
+.btn-success {
+  background: var(--color-green);
+  border-color: var(--color-green);
+}
+
+.btn-warning {
+  background: var(--color-orange);
+  border-color: var(--color-orange);
+}
+
+.btn-accent {
+  background: var(--color-purple);
+  border-color: var(--color-purple);
+}
+
+.btn-primary:hover,
+.btn-success:hover,
+.btn-warning:hover,
+.btn-accent:hover {
+  filter: brightness(1.1);
+  border-color: transparent;
+}
