@@ -134,6 +134,7 @@ function announce(msg) {
 
 const endingEl = $("ending");
 const copiedEl = $("copied");
+const shareEl = $("share-text");
 let copiedTimer = null;
 
 function renderEnding() {
@@ -166,8 +167,12 @@ async function copyText(text) {
 }
 
 async function onCopy() {
-  const ok = await copyText(shareText(game));
-  copiedEl.textContent = ok ? "Copied" : "Could not copy. Select the text manually.";
+  const text = shareText(game);
+  const ok = await copyText(text);
+  copiedEl.textContent = ok ? "Copied" : "Could not copy. Select the text below.";
+  // Show the result itself when it could not be copied for the player.
+  shareEl.textContent = ok ? "" : text;
+  shareEl.hidden = ok;
   clearTimeout(copiedTimer);
   copiedTimer = setTimeout(() => {
     copiedEl.textContent = "";
