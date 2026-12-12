@@ -1,0 +1,47 @@
+# AGENTS.md — Scrum Jam
+
+Read this first. It is the source of truth for scope and rules; if a task conflicts with it, stop and ask, and update this file in the same change when requirements change. Issues and milestones live on GitHub (`liljimmyk99/Scrum-Jam`).
+
+## 1. Purpose
+
+Scrum Jam is a set of short daily team games (word, logic and room games) played on a shared screen during a team call. One daily puzzle per game, the same for everyone.
+
+Built from the shared template (`Docker-App-Template`) for its repo hygiene: CI, security hardening, docs and agent rules. Its stack choices are deliberately **not** used: this app is one Go binary with an embedded plain HTML/CSS/JS front end, run on a Mac mini (M2), so there is no React, OpenAPI codegen, SQLite or Docker in M1.
+
+## 2. Layout
+
+```
+cmd/scrumjam/        main.go: wiring only
+internal/config/     PORT, TZ
+internal/server/     the HTTP handler (static files + game APIs)
+internal/puzzles/    daily puzzle file loader
+internal/games/<g>/  per-game rules (scoring etc.)
+puzzles/<game>/      one JSON file per day: YYYY-MM-DD.json
+tools/               generators (tools/genpuzzles)
+web/                 embedded front end: index.html, css/theme.css, js/
+docs/                security notes
+```
+
+## 3. Stack
+
+Go standard library `net/http` only (no framework); static files from `embed.FS`; vanilla JS modules, no build step. `PORT` (default 8080) and `TZ` (default America/New_York, decides "today's puzzle").
+
+## 4. Rules for agents
+
+- Prefer small, reviewable changes. Run `make check` before finishing.
+- Only build what an open issue asks for; propose scope changes instead.
+- Colors and spacing come from CSS custom properties in `web/css/theme.css`; dark mode only.
+- User-visible text is written with `textContent`, never `innerHTML`. No third-party scripts or trackers.
+- Never build file paths from raw request input; validate dates.
+- The puzzle answer never reaches the browser until the game ends.
+- Never log user content; log event types and ids only.
+- A change that adds, removes or weakens a security measure updates `docs/security.md` in the same change.
+- Work is delivered as a stack of PRs, one per issue, each based on the previous one; the first targets `master`.
+
+## 5. Testing
+
+Every PR runs `go vet` and `go test` plus `govulncheck` (`.github/workflows/ci.yml`), under 2 minutes. Each milestone ends with a manual play-through before the next starts.
+
+## 6. Milestones
+
+M1 Foundations + Guess the Word · M2 Deploy to the Mac mini · M3 Shared-screen games · M4 Rooms · M5 Room games · M6 Hub and polish · Later.
