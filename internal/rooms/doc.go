@@ -1,0 +1,158 @@
+// Package rooms holds the multiplayer rooms in memory: seats, the host, the
+// phases of a round and the games played in them. It does no networking;
+// internal/server adapts it to HTTP and WebSockets. Nothing survives a
+// restart. The hub has an injected clock and random source, so every rule can
+// be tested without waiting.
+//
+// # Room rules
+//
+//   - A room is in one phase: "lobby" → (start) → "round" → "results" →
+//     (again) → "lobby". The host may also pick another game in the lobby or
+//     results, which leaves the room in the lobby.
+//   - The creator is the first host. Only the host can start, play again or
+//     pick a game.
+//   - A room holds at most 12 seats; there are at most 200 rooms.
+//   - Start needs at least the game's minPlayers (never below 3) connected.
+//     Those connected at that moment play the round. Anyone who joins later,
+//     or was disconnected at the start, watches until the next one.
+//   - A dropped player keeps the seat for as long as the room lives; "leave"
+//     frees it.
+//   - A host who has been disconnected for 60 s is replaced by the
+//     longest-joined connected player. A host who leaves is replaced at once.
+//   - A round ends when the game says it is done for the players still
+//     connected, or when all its players have left.
+//   - A room expires after 30 min without a join, connection or message, or
+//     after 5 min with nobody connected. It is deleted when its last player leaves.
+//
+// # HTTP routes
+//
+// All bodies are JSON. Errors are {"error": CODE} with a 4xx or 5xx status.
+// POSTs need Content-Type: application/json, at most 1 KiB, no unknown fields.
+//
+//	GET  /api/rooms/games
+//	     200 {"games":[GameInfo]}   (empty when there are no room games)
+//	POST /api/rooms              {"game":slug,"name":string}
+//	     201 Seat. name is optional here (default "Host").
+//	GET  /api/rooms/{code}
+//	     200 {"code","phase","game":GameInfo,"players":[name,...],"full":bool}
+//	POST /api/rooms/{code}/join  {"name":string}
+//	     200 Seat
+//	GET  /api/rooms/{code}/ws    WebSocket, same origin only
+//
+//	GameInfo = {"slug","title","blurb","howTo":[string],"minPlayers":int}
+//	Seat     = {"code":string,"playerId":string,"token":string}
+//
+// GET /r/{code}, the page a shared link opens, is added with the front end.
+//
+// Per client IP: 10 creates a minute (burst 5); lookups, joins and socket
+// upgrades together 120 a minute (burst 60). Over that is 429 with
+// Retry-After.
+//
+// Codes are 6 characters from "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; lower case
+// is accepted. The token is the only proof of a seat: keep it (for example in
+// sessionStorage) to reconnect, and never put it in a URL.
+//
+// Names are 1 to 20 characters after control and bidirectional characters are
+// removed and spaces collapsed. A name already in the room gets " 2", " 3"...
+// Names are user content: write them with textContent only.
+//
+// # WebSocket protocol
+//
+// Every message is one text frame holding a JSON object with a "type". The
+// client's first message, within 10 s, must be auth; messages are at most
+// 4 KiB (a longer one closes the socket with status 1009) and unknown fields
+// are rejected. A connection may send 120 messages a minute (burst 20); the
+// rest are dropped with rate_limited.
+//
+// Client to server:
+//
+//	{"type":"auth","token":string}
+//	{"type":"start"}                  host, in lobby
+//	{"type":"move","move":{...}}      a player of this round; shape is the game's
+//	{"type":"rename","name":string}   any seat, any phase
+//	{"type":"leave"}                  gives up the seat; answered by closed "left"
+//	{"type":"again"}                  host, in results: back to the lobby
+//	{"type":"pick","game":slug}       host, in lobby or results
+//
+// Server to client:
+//
+//	{"type":"state", ...}             see below
+//	{"type":"error","code":CODE}      the last message was not applied
+//	{"type":"closed","reason":R}      final; the server then closes the socket
+//
+// R is "expired", "left", "replaced" (the same token connected again, for
+// example in another tab) or "shutdown". Do not reconnect after "expired",
+// "left" or "replaced".
+//
+// If auth fails the server sends one error (room_not_found, bad_token,
+// auth_required or shutting_down) and closes. The server pings every 30 s.
+//
+// # State snapshot
+//
+// A full snapshot, built for the receiving player, is sent after auth and
+// after every change, so a reconnect needs no replay. Snapshots that a slow
+// client has not yet been sent are replaced by the newest one.
+//
+//	{
+//	  "type": "state",
+//	  "code": "ABC234",
+//	  "phase": "lobby" | "round" | "results",
+//	  "game": GameInfo,
+//	  "you": {"id":string,"name":string,"host":bool,"playing":bool},
+//	  "players": [{"id","name","host":bool,"connected":bool,"playing":bool}],
+//	             // every seat, in join order
+//	  "round": int,        // rounds started in this room; 0 before the first
+//	  "canStart": bool,    // in lobby with enough players connected
+//	  "view": object,      // round and results only; the game's, per player
+//	  "results": {         // results only
+//	    "scores": [{"id","name","points":int}],     // best first
+//	    "highlights": [{"label","playerId"?,"text"?}]
+//	  }
+//	}
+//
+// "playing" is true for the players of the current or just finished round; it
+// is false for everyone in the lobby. results.scores keeps the names of
+// players who have since left.
+//
+// # Error codes
+//
+//	unknown_game         no room game with that slug (HTTP 404, socket)
+//	invalid_name         empty or too long (HTTP 400, socket)
+//	room_not_found       unknown or expired code (HTTP 404, socket auth)
+//	room_full            12 seats taken (HTTP 409)
+//	too_many_rooms       200 rooms open (HTTP 503)
+//	shutting_down        the server is stopping (HTTP 503, socket auth)
+//	rate_limited         too many requests (HTTP 429) or messages (socket)
+//	bad_token            no seat has this token (socket auth)
+//	auth_required        the first message was not a valid auth (socket auth)
+//	invalid_message      not a known message (socket)
+//	not_host             host only (socket)
+//	wrong_phase          not now (socket)
+//	not_enough_players   start refused (socket)
+//	not_playing          watching this round (socket)
+//	invalid_move         the game cannot read the move (socket)
+//	internal_error       anything else
+//
+// A game may add its own move codes. HTTP also uses the server's usual
+// invalid_json, unsupported_media_type, body_too_large and
+// method_not_allowed.
+//
+// # Demo game
+//
+// Package demo (slug "tap", only with ROOMS_DEMO=1): move {"tap":true}; view
+// {"canTap":bool,"place":int,"tapped":int,"total":int}, where place is your
+// own tap position (0 until you tap). A second tap is already_tapped. It ends
+// when every connected player has tapped; with n players the first scores n,
+// the next n-1, and no tap scores 0. The highlight is {"label":"Fastest
+// finger","playerId"}.
+//
+// # Adding a game
+//
+// Implement Game and Round, and call Register from init in a package the
+// server imports. The hub calls every method with its lock held, so a Round
+// needs no locking of its own, and must not block, start goroutines or call
+// back into the hub. View's result is marshalled at once. What one player may
+// not know must be left out of their View: an id that was not passed to
+// NewRound is a watcher, who gets only what everyone may see. Never log
+// anything a player typed.
+package rooms

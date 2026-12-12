@@ -13,6 +13,7 @@ import (
 
 	"github.com/liljimmyk99/Scrum-Jam/internal/games/guesstheword"
 	"github.com/liljimmyk99/Scrum-Jam/internal/puzzles"
+	"github.com/liljimmyk99/Scrum-Jam/internal/ratelimit"
 )
 
 // maxGuessBody caps a guess request body.
@@ -110,11 +111,16 @@ func rateKey(addr netip.Addr) string {
 	return p.String()
 }
 
-// limited wraps h with the per-IP rate limit and a method check, both
-// answering in JSON.
+// limited wraps h with the game APIs' rate limit and a method check.
 func (s *Server) limited(method string, h http.HandlerFunc) http.HandlerFunc {
+	return s.limitedBy(s.limiter, method, h)
+}
+
+// limitedBy wraps h with l's per-IP rate limit and a method check, both
+// answering in JSON.
+func (s *Server) limitedBy(l *ratelimit.Limiter, method string, h http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if ok, retry := s.limiter.Allow(clientIP(r, s.cfg.TrustCloudflare, s.cfg.TrustedProxy)); !ok {
+		if ok, retry := l.Allow(clientIP(r, s.cfg.TrustCloudflare, s.cfg.TrustedProxy)); !ok {
 			secs := int((retry + time.Second - 1) / time.Second)
 			if secs < 1 {
 				secs = 1

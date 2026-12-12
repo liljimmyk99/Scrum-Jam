@@ -31,7 +31,7 @@ func main() {
 	if cfg.PuzzlesDir != "" {
 		puzzleFS = os.DirFS(cfg.PuzzlesDir)
 	}
-	srv := server.New(cfg, server.WithPuzzles(puzzleFS))
+	srv := server.New(cfg, server.WithPuzzles(puzzleFS), server.WithLogger(log))
 	httpSrv := &http.Server{
 		Addr:              net.JoinHostPort(cfg.Host, cfg.Port),
 		Handler:           srv.Handler(),
@@ -44,11 +44,17 @@ func main() {
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	stopped := make(chan struct{})
 	go func() {
+		defer close(stopped)
 		<-ctx.Done()
 		shutdown, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
 		_ = httpSrv.Shutdown(shutdown)
+		// Shutdown does not wait for WebSockets; the server closes those.
+		if err := srv.Close(shutdown); err != nil {
+			log.Warn("shutdown", "errType", "sockets_open")
+		}
 	}()
 
 	log.Info("listening", "host", cfg.Host, "port", cfg.Port, "tz", cfg.Location.String(), "trustCloudflare", cfg.TrustCloudflare)
@@ -56,4 +62,5 @@ func main() {
 		log.Error("serve", "errType", "listen")
 		os.Exit(1)
 	}
+	<-stopped
 }
