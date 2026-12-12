@@ -1,0 +1,109 @@
+/* Four at Once: four boards two by two, keyboard kept in view. */
+.four-intro {
+  text-align: center;
+}
+
+.four-boards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 15.25rem));
+  justify-content: center;
+  gap: var(--space-5) var(--space-7);
+  width: 100%;
+}
+
+.four-name {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+.four-board.is-solved .four-name {
+  color: var(--color-green);
+  font-weight: 600;
+}
+
+.four-grid {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.four-row {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-1);
+}
+
+.four-tile {
+  aspect-ratio: 1;
+  min-width: 0;
+  min-height: 0;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-lg);
+}
+
+.four-tile.is-active {
+  border-style: dashed;
+  border-color: var(--color-outline);
+}
+
+@media (max-width: 30rem) {
+  .four-boards {
+    gap: var(--space-4) var(--space-3);
+  }
+
+  .four-tile {
+    font-size: var(--text-base);
+  }
+
+  .four-tile.marked.tile-present::after {
+    width: var(--space-1);
+    height: var(--space-1);
+    top: 0;
+    right: 0;
+  }
+}
+
+.four-keyboard {
+  position: sticky;
+  bottom: 0;
+  padding: var(--space-2) 0;
+  background: var(--color-bg);
+}
+
+/* Room under the letter for the four board marks. */
+.four-keyboard .kb-key {
+  padding-bottom: var(--space-3);
+}
+
+.kb-key.is-spent {
+  background: var(--color-bg);
+  border-style: dashed;
+  color: var(--color-muted);
+}
+
+/* Marks sit like the boards. Shape tells them apart, not only color. */
+.four-marks {
+  position: absolute;
+  bottom: var(--space-1);
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  grid-template-columns: repeat(2, var(--space-2));
+  grid-auto-rows: var(--space-2);
+  gap: var(--border-width);
+}
+
+.four-mark.is-correct {
+  background: var(--color-green);
+}
+
+.four-mark.is-present {
+  border: var(--focus-width) solid var(--color-orange);
+  border-radius: var(--radius-pill);
+}
+
+.four-answers {
+  list-style: none;
+  padding: 0;
+  font-family: var(--font-mono);
+}
