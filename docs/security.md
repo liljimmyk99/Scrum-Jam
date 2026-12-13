@@ -40,6 +40,8 @@ Every measure, where it lives, and what is planned. A change that adds, removes 
 | The app is published on the server's loopback only (`127.0.0.1:8380`), on a Docker network of its own; `HOST` accepts only an IP address or `localhost`, and unset listens on all interfaces | `compose.yaml`, `internal/config` | `internal/config/config_test.go` (`HOST`); `docker compose ps` after install |
 | The container is locked down: non-root user (65532), no capabilities, `no-new-privileges`, read-only filesystem, an image that is empty apart from the binary (no shell) and mounts nothing; build image pinned by digest, with Dependabot updates | `Dockerfile`, `compose.yaml`, `.github/dependabot.yml` | CI builds the image; review |
 | Resource limits, so a flood cannot starve the other apps on the host: 256 MB memory, 128 processes, half a CPU; logs capped at 3 x 10 MB | `compose.yaml` | review |
+| Timed rounds: deadlines are kept and checked by the server (`rooms.Advancer`, run by the hub), never taken from the browser; the countdown on the page is only a display, and a move names the turn it is for, so a late one is refused | `internal/rooms`, `internal/games` | `internal/rooms/rooms_test.go`, each game's tests |
+| Quick Polls: who voted for what is sent only once the poll is revealed | `internal/games/quickpolls` | `internal/games/quickpolls` tests |
 
 ## Planned (M1)
 

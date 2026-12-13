@@ -131,7 +131,7 @@ type fixture struct {
 
 func newFixture(t *testing.T) fixture {
 	clk := &clock{t: time.Date(2026, 1, 1, 9, 0, 0, 0, time.UTC)}
-	return fixture{t, clk, rooms.New(rooms.Options{Games: []rooms.Game{demo.Game{}, secretGame{}}, Now: clk.now})}
+	return fixture{t, clk, rooms.New(rooms.Options{Games: []rooms.Game{demo.Game{}, secretGame{}, timedGame{}}, Now: clk.now})}
 }
 
 func (f fixture) connect(seat rooms.Seat) *client {
@@ -583,5 +583,63 @@ func TestCleanText(t *testing.T) {
 		if got, err := rooms.CleanText(bad, 40); err != rooms.ErrInvalidMove {
 			t.Errorf("%q: %q, %v", bad, got, err)
 		}
+	}
+}
+
+// timedGame reveals once everyone connected has moved and ends a minute later.
+type timedGame struct{}
+
+type timedRound struct {
+	secretRound
+	env      rooms.Env
+	deadline time.Time
+}
+
+func (timedGame) Info() rooms.Info { return rooms.Info{Slug: "timed", Title: "Timed"} }
+func (timedGame) NewRound(p []rooms.Player, env rooms.Env) (rooms.Round, error) {
+	r := &timedRound{env: env, secretRound: secretRound{moved: map[string]bool{}}}
+	for _, pl := range p {
+		r.moved[pl.ID] = false
+	}
+	return r, nil
+}
+func (r *timedRound) Advance(connected []string) bool {
+	now := r.env.Now()
+	if r.deadline.IsZero() && r.secretRound.Done(connected) {
+		r.deadline = now.Add(time.Minute)
+		return true
+	}
+	return false
+}
+func (r *timedRound) View(string) any {
+	return map[string]any{"revealed": !r.deadline.IsZero()}
+}
+func (r *timedRound) Done([]string) bool {
+	return !r.deadline.IsZero() && !r.env.Now().Before(r.deadline)
+}
+
+func TestSecondsLeft(t *testing.T) {
+	now := time.Unix(1000, 0)
+	for d, want := range map[time.Duration]int{-time.Second: 0, 0: 0, time.Millisecond: 1, time.Second: 1, 61 * time.Second: 61} {
+		if got := rooms.SecondsLeft(now, now.Add(d)); got != want {
+			t.Errorf("SecondsLeft(%v) = %d, want %d", d, got, want)
+		}
+	}
+}
+
+func TestAdvancerRevealsAndTimesOut(t *testing.T) {
+	f := newFixture(t)
+	c := f.room("timed", 3)
+	c[0].send(`{"type":"start"}`)
+	for _, a := range c {
+		a.read().send(`{"type":"move","move":{}}`)
+	}
+	if st := c[0].read().state; st.Phase != "round" || st.View["revealed"] != true {
+		t.Fatalf("not revealed: %+v", st)
+	}
+	f.clk.advance(time.Minute)
+	f.hub.Sweep()
+	if st := c[0].read().state; st.Phase != "results" {
+		t.Fatalf("phase %q after the deadline", st.Phase)
 	}
 }

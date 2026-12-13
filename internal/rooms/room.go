@@ -276,8 +276,8 @@ func (h *Hub) abandon(r *room) bool {
 	return true
 }
 
-// finishIfDone moves a round that is over to results, and reports whether it
-// did. A player who dropped less than RoundGrace ago counts as connected, so a
+// finishIfDone lets the round advance and moves one that is over to results. It
+// reports whether anything changed. A player who dropped less than RoundGrace ago counts as connected, so a
 // short loss of signal does not cost them their turn.
 func (h *Hub) finishIfDone(r *room) bool {
 	if r.phase != PhaseRound {
@@ -295,8 +295,17 @@ func (h *Hub) finishIfDone(r *room) bool {
 		}
 	}
 	// With none of them connected the round waits (see abandon).
-	if seated && (!connected || !r.round.Done(waitFor)) {
-		return false
+	advanced := false
+	if seated {
+		if !connected {
+			return false
+		}
+		if a, ok := r.round.(Advancer); ok {
+			advanced = a.Advance(waitFor)
+		}
+		if !r.round.Done(waitFor) {
+			return advanced
+		}
 	}
 	names := map[string]string{}
 	for _, p := range r.players {

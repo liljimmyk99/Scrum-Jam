@@ -1,0 +1,58 @@
+/* Quick Polls. Uses only variables from theme.css. */
+.polls-kind,
+.polls-question {
+  text-align: center;
+}
+
+.polls-question {
+  font-size: var(--text-2xl);
+  overflow-wrap: anywhere;
+}
+
+.polls-choices,
+.polls-results {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--space-4);
+}
+
+.polls-choice {
+  min-height: var(--space-8);
+  font-size: var(--text-xl);
+  border-width: var(--focus-width);
+}
+
+.polls-side-0 {
+  --polls-color: var(--color-blue);
+}
+
+.polls-side-1 {
+  --polls-color: var(--color-orange);
+}
+
+.polls-choice[aria-pressed="true"] {
+  border-color: var(--polls-color);
+  background: var(--color-active);
+}
+
+.polls-meter {
+  width: 100%;
+  height: var(--space-3);
+  appearance: none;
+  border: 0;
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+  background: var(--color-tile);
+}
+
+.polls-meter::-webkit-progress-bar {
+  background: var(--color-tile);
+}
+
+.polls-meter::-webkit-progress-value {
+  background: var(--polls-color);
+}
+
+.polls-meter::-moz-progress-bar {
+  background: var(--polls-color);
+}

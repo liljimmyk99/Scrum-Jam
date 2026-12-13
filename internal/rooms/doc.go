@@ -30,6 +30,7 @@
 //     after the drop, as the hub checks once a second. If all of its players
 //     have been disconnected for 60 s while others wait, the room goes back to
 //     the lobby.
+//   - A game with timed or automatic phases implements Advancer.
 //   - A room expires after 30 min without a join, connection or message, or
 //     after 5 min with nobody connected. It is deleted when its last player leaves.
 //
@@ -180,6 +181,12 @@
 // not know must be left out of their View: an id that was not passed to
 // NewRound is a watcher, who gets only what everyone may see. Never log
 // anything a player typed.
+//
+// A Round whose phases end on a timer, or once everyone is in, also implements
+// Advancer. Take the time from Env.Now, send SecondsLeft in the view (the page
+// counts down by itself), and never wait on a player who is not in the list
+// Advance is given. Moves should name the turn they are for, so that a late or
+// double click cannot act on the next one.
 //
 // A move is untrusted: decode it with DecodeStrict, and pass every free-text
 // answer through CleanText with a length limit before keeping or showing it
