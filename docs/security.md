@@ -44,6 +44,7 @@ Every measure, where it lives, and what is planned. A change that adds, removes 
 | Quick Polls: who voted for what is sent only once the poll is revealed | `internal/games/quickpolls` | `internal/games/quickpolls` tests |
 | Quick Trivia: the correct option and everyone's picks are sent only once the question is revealed; scores update only then; the first answer stands | `internal/games/quicktrivia` | `internal/games/quicktrivia` tests |
 | Read the Dial: the target is in the clue-giver's view only until the reveal (a new one if the turn is handed over); the clue goes through `rooms.CleanText` (60 characters) | `internal/games/readthedial` | `internal/games/readthedial` tests |
+| One Clue Each: the secret word and removed clues are not sent to the guesser or watchers before the reveal, and nobody sees another's clue while clues are being written; clues and guesses go through `rooms.CleanText` (24 characters) | `internal/games/oneclueeach` | `internal/games/oneclueeach` tests |
 
 ## Planned (M1)
 
