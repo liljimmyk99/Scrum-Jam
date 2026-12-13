@@ -95,6 +95,21 @@ type Round interface {
 	Highlights() []Highlight
 }
 
+// Advancer is a Round that also changes without a move: a timer running out, or
+// a phase ending once everyone connected has answered. The hub calls Advance
+// just before Done, after every change and about once a second, with the same
+// players, and sends new snapshots if it returns true. Like Done it is not
+// called while every player of the round is away.
+type Advancer interface {
+	Advance(connected []string) bool
+}
+
+// SecondsLeft is how long until deadline, rounded up and never negative, for a
+// view's countdown.
+func SecondsLeft(now, deadline time.Time) int {
+	return int(max(0, deadline.Sub(now)+time.Second-1) / time.Second)
+}
+
 // DecodeStrict decodes one JSON value into v, rejecting unknown fields and
 // trailing data.
 func DecodeStrict(data []byte, v any) error {

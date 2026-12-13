@@ -1,0 +1,158 @@
+/* Categories. Uses only variables from theme.css. */
+.cat-write {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-5);
+}
+
+.cat-side {
+  flex: 1 1 10rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  text-align: center;
+}
+
+.cat-letter {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(var(--space-8) * 2);
+  height: calc(var(--space-8) * 2);
+  border: var(--border-width) solid var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--color-tile);
+  font-size: calc(var(--space-8) * 1.5);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.cat-hint {
+  font-size: var(--text-sm);
+}
+
+.cat-main {
+  flex: 999 1 18rem;
+  min-width: 0;
+}
+
+.cat-form,
+.cat-field {
+  display: flex;
+  flex-direction: column;
+}
+
+.cat-form {
+  gap: var(--space-4);
+}
+
+.cat-field {
+  gap: var(--space-1);
+}
+
+.cat-label {
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+/* .field is sized for a row; here it fills the column. */
+.cat-input {
+  flex: none;
+  width: 100%;
+}
+
+.cat-input:read-only {
+  color: var(--color-muted);
+  border-style: dashed;
+}
+
+.cat-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.cat-progress {
+  font-size: var(--text-sm);
+}
+
+.cat-watch {
+  padding-left: var(--space-7);
+}
+
+.cat-list {
+  padding: 0;
+  list-style: none;
+}
+
+.cat-answer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3) 0;
+  border-top: var(--border-width) solid var(--color-border);
+}
+
+.cat-group h4 {
+  margin-bottom: var(--space-3);
+  overflow-wrap: anywhere;
+}
+
+.cat-who {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.cat-text {
+  font-size: var(--text-lg);
+  overflow-wrap: anywhere;
+}
+
+.cat-out .cat-text {
+  color: var(--color-muted);
+  text-decoration: line-through;
+}
+
+.cat-status {
+  font-size: var(--text-sm);
+}
+
+.cat-status:empty {
+  display: none;
+}
+
+.cat-challenge[aria-pressed="true"] {
+  border-color: var(--color-orange);
+  background: var(--color-active);
+}
+
+/* On a phone the letter sits in one line above the fields. */
+@media (max-width: 30rem) {
+  .cat-side {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    text-align: left;
+  }
+
+  .cat-letter {
+    width: var(--space-7);
+    height: var(--space-7);
+    border-radius: var(--radius-md);
+    font-size: var(--text-xl);
+  }
+
+  .cat-hint {
+    flex-basis: 100%;
+  }
+
+  .cat-done {
+    width: 100%;
+  }
+}

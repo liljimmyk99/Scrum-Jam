@@ -200,10 +200,12 @@ func TestRoomRoutes(t *testing.T) {
 	postJSON(t, ts.URL+"/api/rooms", `{"game":"tap"}`, 429, nil)
 }
 
-func TestNoRoomGamesByDefault(t *testing.T) {
+// The demo game needs ROOMS_DEMO=1; the real ones are always offered.
+func TestNoDemoGameByDefault(t *testing.T) {
 	rec := httptest.NewRecorder()
 	newTestServer().ServeHTTP(rec, httptest.NewRequest("GET", "/api/rooms/games", nil))
-	if got := strings.TrimSpace(rec.Body.String()); got != `{"games":[]}` {
+	got := rec.Body.String()
+	if !strings.Contains(got, `"slug":"quick-polls"`) || strings.Contains(got, `"slug":"tap"`) {
 		t.Errorf("got %s", got)
 	}
 }

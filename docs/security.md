@@ -40,6 +40,13 @@ Every measure, where it lives, and what is planned. A change that adds, removes 
 | The app is published on the server's loopback only (`127.0.0.1:8380`), on a Docker network of its own; `HOST` accepts only an IP address or `localhost`, and unset listens on all interfaces | `compose.yaml`, `internal/config` | `internal/config/config_test.go` (`HOST`); `docker compose ps` after install |
 | The container is locked down: non-root user (65532), no capabilities, `no-new-privileges`, read-only filesystem, an image that is empty apart from the binary (no shell) and mounts nothing; build image pinned by digest, with Dependabot updates | `Dockerfile`, `compose.yaml`, `.github/dependabot.yml` | CI builds the image; review |
 | Resource limits, so a flood cannot starve the other apps on the host: 256 MB memory, 128 processes, half a CPU; logs capped at 3 x 10 MB | `compose.yaml` | review |
+| Timed rounds: deadlines are kept and checked by the server (`rooms.Advancer`, run by the hub), never taken from the browser; the countdown on the page is only a display, and a move names the turn it is for, so a late one is refused | `internal/rooms`, `internal/games` | `internal/rooms/rooms_test.go`, each game's tests |
+| Quick Polls: who voted for what is sent only once the poll is revealed | `internal/games/quickpolls` | `internal/games/quickpolls` tests |
+| Quick Trivia: the correct option and everyone's picks are sent only once the question is revealed; scores update only then; the first answer stands | `internal/games/quicktrivia` | `internal/games/quicktrivia` tests |
+| Read the Dial: the target is in the clue-giver's view only until the reveal (a new one if the turn is handed over); the clue goes through `rooms.CleanText` (60 characters) | `internal/games/readthedial` | `internal/games/readthedial` tests |
+| One Clue Each: the secret word and removed clues are not sent to the guesser or watchers before the reveal, and nobody sees another's clue while clues are being written; clues and guesses go through `rooms.CleanText` (24 characters) | `internal/games/oneclueeach` | `internal/games/oneclueeach` tests |
+| Categories: a player's answers are in their own view only until judging; answers go through `rooms.CleanText` (40 characters), one sheet per player | `internal/games/categories` | `internal/games/categories` tests |
+| Team Clues: the key is sent only to clue-givers until the game ends, and a former clue-giver can no longer pick or suggest; suggestions are shown to their own team only; clues go through `rooms.CleanText` (24 characters) | `internal/games/teamclues` | `internal/games/teamclues` tests |
 
 ## Planned (M1)
 

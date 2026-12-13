@@ -16,14 +16,15 @@ internal/config/     HOST, PORT, TZ, PUZZLES_DIR, TRUST_CLOUDFLARE, TRUSTED_PROX
 internal/server/     the HTTP handler (static files + game APIs)
 internal/puzzles/    daily puzzle file loader
 internal/rooms/      in-memory multiplayer rooms (no networking); doc.go is the wire protocol and the room game interface; demo/ is a test game
-internal/games/      Game interface and registry; all/ imports every game, worksafe/ is the word denylist
+internal/games/      Game interface and registry; all/ imports every game, worksafe/ is the word denylist; room games (rooms.Game) live here too, with their content
 internal/games/<g>/  per-game rules (scoring etc.)
 internal/games/wordvec/  trimmed word vectors (GloVe, PDDL), rebuilt by tools/buildwordvec
 puzzles/<game>/      one JSON file per day: YYYY-MM-DD.json (embedded by puzzles/embed.go)
 tools/               generators (tools/genpuzzles); tools/wscheck (tunnel test server, not part of the app)
 web/                 embedded front end: *.html, css/, js/ (ES modules; shared/ is the common frame, pure logic in *-logic.js and gtw-*.js)
                      rooms: room.html (also served at /r/{code}), js/room.js, room-logic.js, room-socket.js, room-views/ (one per screen),
-                     rooms/<slug>.js (one renderer per room game; the contract is in js/room-views/round.js)
+                     rooms/<slug>.js (one renderer per room game; the contract is in js/room-views/round.js),
+                     rooms/common.js (shared by them), css/rooms/<slug>.css (loaded by the renderer)
 web/test/            node --test unit tests for the pure JS modules (not embedded)
 docs/                security notes, deploy runbook
 ```

@@ -1,0 +1,116 @@
+/* Quick Trivia. Uses only variables from theme.css. */
+.trivia {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-5);
+}
+
+.trivia-main {
+  flex: 999 1 24rem;
+  min-width: 0;
+}
+
+.trivia-scores {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.trivia-list {
+  padding: 0;
+  list-style: none;
+}
+
+.trivia-list li {
+  padding: var(--space-2) 0;
+}
+
+.trivia-clock {
+  color: var(--color-orange);
+}
+
+.trivia-time {
+  display: block;
+  width: 100%;
+  height: var(--space-2);
+  appearance: none;
+  border: 0;
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+  background: var(--color-border);
+}
+
+.trivia-time[hidden] {
+  display: none;
+}
+
+.trivia-time::-webkit-progress-bar {
+  background: var(--color-border);
+}
+
+.trivia-time::-webkit-progress-value {
+  background: var(--color-orange);
+}
+
+.trivia-time::-moz-progress-bar {
+  background: var(--color-orange);
+}
+
+.trivia-question {
+  font-size: var(--text-xl);
+  overflow-wrap: anywhere;
+}
+
+.trivia-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
+  gap: var(--space-3);
+}
+
+.trivia-choice {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  min-height: var(--space-8);
+  text-align: left;
+  font-size: var(--text-lg);
+  border-width: var(--focus-width);
+}
+
+.trivia-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.trivia-tag {
+  margin-left: auto;
+  font-size: var(--text-sm);
+  color: var(--color-blue);
+}
+
+.trivia-picks {
+  font-size: var(--text-sm);
+}
+
+/* A locked choice stays readable; the unchosen ones dim. */
+.trivia-choice[aria-disabled="true"][aria-pressed="true"] {
+  opacity: 1;
+  border-color: var(--color-blue);
+  background: var(--color-active);
+}
+
+.trivia-choice[aria-disabled="true"].trivia-right {
+  opacity: 1;
+  border-color: var(--color-green);
+}
+
+.trivia-right .trivia-tag {
+  color: var(--color-green);
+}
+
+.trivia-choice[aria-disabled="true"].trivia-wrong {
+  border-color: var(--color-orange);
+}
+
+.trivia-wrong .trivia-tag {
+  color: var(--color-orange);
+}

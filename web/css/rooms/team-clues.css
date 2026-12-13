@@ -1,0 +1,173 @@
+/* Team Clues. Uses only variables from theme.css. */
+.clues-team-blue {
+  --clues-color: var(--color-blue);
+}
+
+.clues-team-orange {
+  --clues-color: var(--color-orange);
+}
+
+.clues-team-neutral {
+  --clues-color: var(--color-outline);
+}
+
+.clues-score {
+  justify-content: center;
+}
+
+.clues-pill {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--clues-color);
+  color: var(--color-on-accent);
+  font-weight: 600;
+}
+
+.clues-banner {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-color: var(--clues-color);
+}
+
+.clues-by {
+  font-size: var(--text-sm);
+}
+
+.clues-word {
+  font-size: var(--text-xl);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.clues-count {
+  color: var(--clues-color);
+}
+
+.clues-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+.clues-field-word {
+  flex: 1 1 12rem;
+}
+
+.clues-input {
+  width: 100%;
+  min-height: var(--touch-min);
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-tile);
+  border: var(--border-width) solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+}
+
+.clues-problem {
+  flex-basis: 100%;
+  color: var(--color-orange);
+}
+
+.clues-problem:empty {
+  display: none;
+}
+
+.clues-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-1);
+}
+
+.clues-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: var(--space-8);
+  padding: var(--space-1) 0;
+  background: var(--color-tile);
+  border: var(--focus-width) solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  line-height: var(--leading-tight);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.clues-tile[aria-disabled="true"] {
+  cursor: default;
+}
+
+.clues-tile[aria-pressed="true"] {
+  border-color: var(--color-text);
+  background: var(--color-active);
+}
+
+.clues-tile-word {
+  max-width: 100%;
+  font-size: clamp(0.55rem, 2.4vw, var(--text-base));
+  font-weight: 700;
+}
+
+.clues-tile-label,
+.clues-tile-idea {
+  max-width: 100%;
+  font-size: clamp(0.55rem, 2vw, 0.75rem);
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.clues-tile-idea {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-transform: none;
+}
+
+.clues-tile-label:empty,
+.clues-tile-idea:empty {
+  display: none;
+}
+
+/* Phones: give the five columns some of the page margin so long words stay whole. */
+@media (max-width: 26rem) {
+  .clues-grid {
+    margin-inline: calc(-1 * var(--space-2));
+  }
+}
+
+/* A hidden word's color, for those who hold the key. */
+.clues-key {
+  border-style: dashed;
+  border-color: var(--clues-color);
+}
+
+.clues-shown {
+  background: var(--clues-color);
+  border-color: var(--clues-color);
+  color: var(--color-on-accent);
+}
+
+.clues-shown.clues-team-neutral {
+  --clues-color: var(--color-absent);
+  color: var(--color-text);
+}
+
+.clues-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.clues-rosters {
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
