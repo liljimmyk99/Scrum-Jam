@@ -266,6 +266,7 @@ func init() { games.Register(game{}) }
 
 func (game) Name() string  { return Name }
 func (game) Title() string { return "Crack the Brackets" }
+func (game) Blurb() string { return "Solve nested clues from the inside out." }
 
 func (game) Validate(raw json.RawMessage) error {
 	_, err := parse(raw)

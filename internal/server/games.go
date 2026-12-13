@@ -13,9 +13,13 @@ import (
 // maxMoveBody caps a move request body; histories are small.
 const maxMoveBody = 4 << 10
 
+// Guess the Word is not a games.Game, so its list entry is written here.
+const guessTheWordBlurb = "Find the five-letter word in six tries."
+
 type gameLink struct {
 	Slug  string `json:"slug"`
 	Title string `json:"title"`
+	Blurb string `json:"blurb"`
 }
 
 // registerGames serves every registered game on the same two routes:
@@ -35,9 +39,9 @@ func handleGameList(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusMethodNotAllowed, errMethod)
 		return
 	}
-	list := []gameLink{{Slug: guesstheword.Game, Title: "Guess the Word"}}
+	list := []gameLink{{Slug: guesstheword.Game, Title: "Guess the Word", Blurb: guessTheWordBlurb}}
 	for _, g := range games.All() {
-		list = append(list, gameLink{Slug: g.Name(), Title: g.Title()})
+		list = append(list, gameLink{Slug: g.Name(), Title: g.Title(), Blurb: g.Blurb()})
 	}
 	writeJSON(w, http.StatusOK, map[string][]gameLink{"games": list})
 }

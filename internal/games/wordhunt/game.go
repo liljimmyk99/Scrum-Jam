@@ -152,6 +152,7 @@ func init() { games.Register(game{}) }
 
 func (game) Name() string  { return Name }
 func (game) Title() string { return "Word Hunt" }
+func (game) Blurb() string { return "Find as many words as you can in a letter grid." }
 
 func (game) Validate(raw json.RawMessage) error {
 	_, err := parse(raw)

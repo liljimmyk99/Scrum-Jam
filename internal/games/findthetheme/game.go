@@ -162,6 +162,7 @@ func init() { games.Register(game{}) }
 
 func (game) Name() string  { return Name }
 func (game) Title() string { return "Find the Theme" }
+func (game) Blurb() string { return "A word search where every answer shares a theme." }
 
 func (game) Validate(raw json.RawMessage) error {
 	_, err := parse(raw)
