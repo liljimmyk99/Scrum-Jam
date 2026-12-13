@@ -71,6 +71,9 @@ function run() {
   side.setAttribute("aria-label", "Found words");
   const summary = el("p", "text-muted");
   const list = el("ul", "hunt-list text-mono");
+  // Focusable, so a long list can be scrolled from the keyboard.
+  list.tabIndex = 0;
+  list.setAttribute("aria-label", "Found words, newest first");
   const finishButton = button("Finish", "btn btn-warning");
   side.append(
     el("h2", "", "Found"),
@@ -115,6 +118,7 @@ function run() {
     shell.timer.start();
     shell.showError("");
     note.textContent = entry.path ? "" : `${entry.word} is not on the grid.`;
+    shell.announce(note.textContent);
     render();
   }
 
@@ -180,16 +184,18 @@ function run() {
   deleteButton.addEventListener("click", () => edit(deleteLetter(letters, entry)));
   submitButton.addEventListener("click", submit);
   finishButton.addEventListener("click", async () => {
+    // aria-disabled, not disabled, so focus stays while the reply is on its way.
+    if (finishButton.getAttribute("aria-disabled") === "true") return;
     // Finishing cannot be undone, so it takes two presses.
     if (!confirming) {
       confirming = true;
       render();
       return;
     }
-    finishButton.disabled = true;
+    finishButton.setAttribute("aria-disabled", "true");
     await queue;
     const reply = await daily.move({ finish: true, found: found.map((f) => f.word) });
-    finishButton.disabled = false;
+    finishButton.removeAttribute("aria-disabled");
     confirming = false;
     if (!reply) {
       render();

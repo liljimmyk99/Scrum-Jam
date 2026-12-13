@@ -37,7 +37,7 @@
 
 .dial-track {
   fill: var(--color-tile);
-  stroke: var(--color-border-strong);
+  stroke: var(--color-outline);
 }
 
 /* The bands overlap, so the best one is the strongest. */

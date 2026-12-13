@@ -7,6 +7,7 @@ import {
   errorMessage,
   formatElapsed,
   isOver,
+  keyName,
   keyStates,
   newGame,
   nextAttempt,
@@ -84,4 +85,9 @@ test("describeRow and formatElapsed", () => {
   assert.equal(formatElapsed(0), "0:00");
   assert.equal(formatElapsed(75.9), "1:15");
   assert.equal(formatElapsed(-3), "0:00");
+});
+
+test("keyName says what is known about a letter", () => {
+  assert.equal(keyName("Q", undefined), "Q");
+  assert.equal(keyName("Q", "absent"), "Q, absent");
 });

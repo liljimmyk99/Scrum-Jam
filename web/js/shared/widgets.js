@@ -29,6 +29,7 @@ export async function copyText(text) {
   } catch {
     // Fall back below (insecure context, permission denied, old browser).
   }
+  const focused = document.activeElement;
   const ta = document.createElement("textarea");
   ta.value = text;
   ta.setAttribute("readonly", "");
@@ -42,6 +43,7 @@ export async function copyText(text) {
     ok = false;
   }
   ta.remove();
+  focused?.focus?.();
   return ok;
 }
 
@@ -124,7 +126,9 @@ export function onKey(handler) {
     if (onControl && (e.key === "Enter" || e.key === " ")) return;
     if (handler(e.key, e)) {
       e.preventDefault();
-      if (onControl) t.blur(); // typing again: the next Enter submits
+      // Typing again: the next Enter submits. A control with its own tabindex
+      // (a crossword square) keeps focus, as the game moves it.
+      if (onControl && !t.hasAttribute("tabindex")) t.blur();
     }
   });
 }

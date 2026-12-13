@@ -112,7 +112,7 @@
   min-height: var(--touch-min);
   padding: var(--space-2) var(--space-3);
   background: var(--color-bg);
-  border: var(--border-width) solid var(--color-border-strong);
+  border: var(--border-width) solid var(--color-outline);
   border-radius: var(--radius-md);
   font-size: var(--text-lg);
 }

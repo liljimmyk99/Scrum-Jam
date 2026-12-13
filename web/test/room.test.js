@@ -4,6 +4,7 @@ import {
   announcements,
   avatarIndex,
   endNotice,
+  focusLost,
   highlightLines,
   initial,
   joinCopy,
@@ -371,4 +372,14 @@ test("keepRoom: waking does not cut a rate limit wait short; close stops", () =>
   assert.deepEqual(r.timers.delays(), [30000]);
   r.room.close();
   assert.deepEqual(r.timers.delays(), []);
+});
+
+test("focusLost: nothing, the page, removed, disabled or hidden", () => {
+  const node = (extra) => ({ tagName: "BUTTON", isConnected: true, closest: () => null, ...extra });
+  assert.equal(focusLost(node()), false);
+  assert.equal(focusLost(null), true);
+  assert.equal(focusLost(node({ tagName: "BODY" })), true);
+  assert.equal(focusLost(node({ isConnected: false })), true);
+  assert.equal(focusLost(node({ disabled: true })), true);
+  assert.equal(focusLost(node({ closest: () => ({}) })), true);
 });

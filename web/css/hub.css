@@ -153,6 +153,7 @@
 
 .hub-key-absent {
   background: var(--color-absent);
+  border: var(--border-width) solid var(--color-outline);
 }
 
 /* Two ways to play */

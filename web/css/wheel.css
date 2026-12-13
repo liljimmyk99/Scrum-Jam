@@ -98,6 +98,11 @@
   touch-action: manipulation;
 }
 
+/* Inside the dark border: a ring outside would vanish against the slices. */
+.wheel-spin:focus-visible {
+  outline-offset: calc(-2 * var(--focus-width));
+}
+
 .wheel-spin[aria-disabled="true"] {
   cursor: default;
 }

@@ -113,6 +113,8 @@ function run() {
     }
     render();
     if (over()) finish(true);
+    // Submit is now disabled, which would drop keyboard focus.
+    else if (last.group >= 0) grid.firstElementChild?.focus();
   });
 
   render();

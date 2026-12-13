@@ -53,6 +53,11 @@
   font-size: var(--text-sm);
 }
 
+/* Empty until a clue is sent; it takes no room then. */
+.clue-sent:empty {
+  margin-top: 0;
+}
+
 .clue-dots {
   display: inline-flex;
   flex-wrap: wrap;

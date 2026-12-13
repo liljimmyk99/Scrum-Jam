@@ -12,7 +12,7 @@
 // is false for watchers). move(object) sends a move. Patch the DOM in update
 // rather than rebuilding it, so focus and half-typed input survive, and write
 // text with textContent only.
-import { isSlug } from "../room-logic.js";
+import { focusLost, isSlug } from "../room-logic.js";
 import { el } from "../shared/widgets.js";
 
 export function roundView({ slug, move, announce, fail, addMessages }) {
@@ -27,7 +27,14 @@ export function roundView({ slug, move, announce, fail, addMessages }) {
   let latest = null;
   let destroyed = false;
   const draw = () => {
-    if (renderer && latest) renderer.update(latest.view, latest);
+    if (!renderer || !latest) return;
+    const hadFocus = container.contains(document.activeElement);
+    renderer.update(latest.view, latest);
+    // The focused control may just have gone: do not leave focus on the page.
+    if (hadFocus && focusLost(document.activeElement)) {
+      heading.tabIndex = -1;
+      heading.focus();
+    }
   };
 
   (async () => {

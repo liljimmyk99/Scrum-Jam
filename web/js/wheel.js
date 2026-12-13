@@ -87,13 +87,14 @@ function show(mode) {
   if (games.length) draw();
 }
 
-function land({ name, blurb, color, href, playLabel }) {
+function land({ name, blurb, color, href }) {
   setBusy(false);
   $("swatch").className = `wheel-swatch wheel-swatch-${color}`;
   $("picked-name").textContent = name;
   $("picked-blurb").textContent = blurb;
   $("play").href = href;
-  $("play").setAttribute("aria-label", playLabel);
+  // Starts with the visible text, so voice control can find it.
+  $("play").setAttribute("aria-label", `Play it: ${name}`);
   panel("result");
   $("announce").textContent = `Today you are playing ${name}. ${blurb}`;
   $("result").scrollIntoView({ block: "nearest" });

@@ -89,3 +89,8 @@ export function describeRow(index, row) {
 }
 
 export { formatElapsed } from "./shared/format.js";
+
+/** A keyboard key's accessible name: the letter and what is known about it. */
+export function keyName(letter, state) {
+  return state ? `${letter}, ${state}` : letter;
+}

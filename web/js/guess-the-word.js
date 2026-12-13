@@ -10,6 +10,7 @@ import {
   describeRow,
   errorMessage,
   isOver,
+  keyName,
   keyStates,
   newGame,
   nextAttempt,
@@ -48,7 +49,7 @@ function buildBoard() {
     for (let c = 0; c < WORD_LENGTH; c++) {
       const tile = document.createElement("div");
       tile.className = "tile marked gtw-tile";
-      tile.setAttribute("role", "gridcell");
+      tile.setAttribute("role", "cell");
       rowEl.appendChild(tile);
       cells.push(tile);
     }
@@ -100,7 +101,9 @@ function render() {
   }
   const best = keyStates(game);
   for (const [letter, key] of keyEls) {
-    if (letter.length === 1) setState(key, best[letter] || null);
+    if (letter.length !== 1) continue;
+    setState(key, best[letter] || null);
+    key.setAttribute("aria-label", keyName(letter, best[letter]));
   }
   renderEnding();
   const lock = over || !game.date;

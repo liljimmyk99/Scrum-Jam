@@ -193,7 +193,6 @@ export function mount(container, { move, announce }) {
       if (!dragged) slider.value = String(own?.value ?? 50);
       slider.setAttribute("aria-label", `Your marker: 0 is ${view.pair[0]}, 100 is ${view.pair[1]}`);
       setText(mine, `Your marker: ${slider.value}`);
-      happy.setAttribute("aria-pressed", String(Boolean(own?.happy)));
       setText(happy, own?.happy ? "Ready. Move to change your mind" : "I'm happy with mine");
 
       setText(status, statusText(view));

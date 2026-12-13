@@ -114,6 +114,6 @@
 }
 
 .mode-toggle button[aria-pressed="true"] {
-  background: var(--color-bg);
-  color: var(--color-text);
+  background: var(--color-text);
+  color: var(--color-on-accent);
 }

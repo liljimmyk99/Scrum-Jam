@@ -19,7 +19,8 @@ export function mount(container, { move, announce }) {
   const clock = el("span", "text-mono trivia-clock");
   top.append(number, clock);
   const bar = el("progress", "trivia-time");
-  bar.setAttribute("aria-label", "Time left");
+  // Only a picture of the clock above, which is text.
+  bar.setAttribute("aria-hidden", "true");
   const question = el("h3", "trivia-question");
 
   const choices = el("div", "trivia-choices");

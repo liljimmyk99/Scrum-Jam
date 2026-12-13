@@ -212,6 +212,8 @@ function run() {
   /** A key from either keyboard. Returns true if it was used. */
   function press(key, event) {
     const hadFocus = grid.contains(document.activeElement);
+    // A finished grid can still be walked; elsewhere keys are the page's again.
+    if (over() && !hadFocus) return false;
     const before = cells;
     if (isArrow(key)) {
       sel = arrow(puzzle, sel, key);

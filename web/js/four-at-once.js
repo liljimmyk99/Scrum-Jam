@@ -53,6 +53,7 @@ function run() {
   const boards = Array.from({ length: boardCount }, buildBoard);
   grid.append(...boards.map((b) => b.node));
   const keyboard = el("div", "four-keyboard");
+  keyboard.setAttribute("role", "group");
   keyboard.setAttribute("aria-label", "Keyboard");
   const rows = KEY_ROWS.map((letters) => [...letters]);
   rows[2].unshift({ label: "Enter", value: "ENTER", name: "Enter", wide: true });
@@ -71,14 +72,14 @@ function run() {
     const node = el("div", "four-board");
     const name = el("p", "four-name");
     const table = el("div", "four-grid");
-    table.setAttribute("role", "grid");
+    table.setAttribute("role", "table");
     table.setAttribute("aria-label", `Board ${index + 1}`);
     const tiles = Array.from({ length: tries }, () => {
       const row = el("div", "four-row");
       row.setAttribute("role", "row");
       const cells = Array.from({ length: WORD_LENGTH }, () => {
         const tile = el("div", "tile marked four-tile");
-        tile.setAttribute("role", "gridcell");
+        tile.setAttribute("role", "cell");
         return tile;
       });
       row.append(...cells);

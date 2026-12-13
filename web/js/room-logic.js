@@ -230,6 +230,15 @@ export function announcements(prev, next) {
 }
 
 /**
+ * Whether focus was lost: `active` is what has it now, and it is nothing, the
+ * page itself, removed, disabled or hidden.
+ */
+export function focusLost(active) {
+  if (!active || active.tagName === "BODY" || !active.isConnected) return true;
+  return Boolean(active.disabled) || active.closest("[hidden]") !== null;
+}
+
+/**
  * The words over the final scores. `scores` is best first, as the server sends
  * them; `you` is the reader's player id. Returns {eyebrow, headline}.
  */

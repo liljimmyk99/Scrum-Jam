@@ -174,7 +174,9 @@ function run() {
       list.appendChild(item);
     });
 
-    hintButton.disabled = found().length + (reply ? reply.hints.length : 0) >= lengths.length;
+    // aria-disabled, not disabled: the last hint must not drop keyboard focus.
+    const noHints = found().length + (reply ? reply.hints.length : 0) >= lengths.length;
+    hintButton.setAttribute("aria-disabled", String(noHints));
     giveUpButton.textContent = confirming ? "Press again to give up" : "Give up";
     giveUpButton.classList.toggle("btn-warning", confirming);
     tools.hidden = over();
@@ -244,6 +246,7 @@ function run() {
     edited();
   });
   hintButton.addEventListener("click", () => {
+    if (hintButton.getAttribute("aria-disabled") === "true") return;
     shell.showError("");
     act(HINT);
   });
