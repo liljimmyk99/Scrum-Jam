@@ -46,6 +46,7 @@ Every measure, where it lives, and what is planned. A change that adds, removes 
 | Read the Dial: the target is in the clue-giver's view only until the reveal (a new one if the turn is handed over); the clue goes through `rooms.CleanText` (60 characters) | `internal/games/readthedial` | `internal/games/readthedial` tests |
 | One Clue Each: the secret word and removed clues are not sent to the guesser or watchers before the reveal, and nobody sees another's clue while clues are being written; clues and guesses go through `rooms.CleanText` (24 characters) | `internal/games/oneclueeach` | `internal/games/oneclueeach` tests |
 | Categories: a player's answers are in their own view only until judging; answers go through `rooms.CleanText` (40 characters), one sheet per player | `internal/games/categories` | `internal/games/categories` tests |
+| Team Clues: the key is sent only to clue-givers until the game ends, and a former clue-giver can no longer pick or suggest; suggestions are shown to their own team only; clues go through `rooms.CleanText` (24 characters) | `internal/games/teamclues` | `internal/games/teamclues` tests |
 
 ## Planned (M1)
 
