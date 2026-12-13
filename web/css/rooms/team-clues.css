@@ -111,7 +111,7 @@
 
 .clues-tile-word {
   max-width: 100%;
-  font-size: clamp(0.6rem, 2.4vw, var(--text-base));
+  font-size: clamp(0.55rem, 2.4vw, var(--text-base));
   font-weight: 700;
 }
 
@@ -133,6 +133,13 @@
 .clues-tile-label:empty,
 .clues-tile-idea:empty {
   display: none;
+}
+
+/* Phones: give the five columns some of the page margin so long words stay whole. */
+@media (max-width: 26rem) {
+  .clues-grid {
+    margin-inline: calc(-1 * var(--space-2));
+  }
 }
 
 /* A hidden word's color, for those who hold the key. */
