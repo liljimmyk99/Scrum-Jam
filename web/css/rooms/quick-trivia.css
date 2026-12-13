@@ -84,22 +84,24 @@
 .trivia-tag {
   margin-left: auto;
   font-size: var(--text-sm);
-  color: var(--color-blue);
+  color: var(--color-text);
 }
 
 .trivia-picks {
   font-size: var(--text-sm);
 }
 
-/* A locked choice stays readable; the unchosen ones dim. */
-.trivia-choice[aria-disabled="true"][aria-pressed="true"] {
+/* Locked choices stay readable; the chosen, right and wrong ones are marked. */
+.trivia-choice[aria-disabled="true"] {
   opacity: 1;
+}
+
+.trivia-choice[aria-disabled="true"][aria-pressed="true"] {
   border-color: var(--color-blue);
   background: var(--color-active);
 }
 
 .trivia-choice[aria-disabled="true"].trivia-right {
-  opacity: 1;
   border-color: var(--color-green);
 }
 

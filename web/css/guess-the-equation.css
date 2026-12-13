@@ -77,3 +77,11 @@
     font-size: var(--text-lg);
   }
 }
+
+/* Phones from 368px: the five operators are 44px wide and Enter and Back keep
+   at least that. The ten digits cannot (narrower screens shrink them all). */
+@media (min-width: 23rem) and (max-width: 30rem) {
+  .gte-kb .kb-row + .kb-row .kb-key:not(.kb-key-wide) {
+    min-width: var(--touch-min);
+  }
+}

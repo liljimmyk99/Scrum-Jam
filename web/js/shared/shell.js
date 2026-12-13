@@ -73,10 +73,10 @@ export function createShell({ title, help, wide = false }) {
   const nextRow = el("div", "row");
   const another = el("a", "btn", "Play another");
   another.href = "/";
-  const spin = button("Spin for a new game", "btn btn-accent");
-  spin.disabled = true;
+  const spin = el("a", "btn btn-accent", "Spin for a new game");
+  spin.href = "/wheel.html";
   nextRow.append(another, spin);
-  ending.append(headline, detail, copyRow, shareEl, nextRow, el("p", "text-muted", "The wheel is coming soon."));
+  ending.append(headline, detail, copyRow, shareEl, nextRow);
 
   main.append(header, helpPanel, error, status, area, ending);
 

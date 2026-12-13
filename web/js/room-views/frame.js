@@ -37,6 +37,7 @@ export function createFrame(main) {
 
   let current = null;
   let focused = null; // what had focus when the screen was frozen
+  let pending = []; // announcements of this tick
 
   return {
     setTitle(text, label = "") {
@@ -51,8 +52,13 @@ export function createFrame(main) {
     showError(message) {
       error.textContent = message;
     },
+    /** Messages sent in the same tick are read together, none lost. */
     announce(message) {
-      status.textContent = message;
+      if (pending.push(message) > 1) return;
+      queueMicrotask(() => {
+        status.textContent = pending.filter(Boolean).join(" ");
+        pending = [];
+      });
     },
     /**
      * A message shows the notice and makes the view inert; "" removes it. It

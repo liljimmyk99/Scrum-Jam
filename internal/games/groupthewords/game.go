@@ -123,6 +123,7 @@ func init() { games.Register(game{}) }
 
 func (game) Name() string  { return Name }
 func (game) Title() string { return "Group the Words" }
+func (game) Blurb() string { return "Sort 16 words into four hidden sets." }
 
 func (game) Validate(raw json.RawMessage) error {
 	_, err := parse(raw)

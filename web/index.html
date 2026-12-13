@@ -11,20 +11,150 @@
       href="https://fonts.googleapis.com/css2?family=Geist:wght@400;600;700&amp;family=Geist+Mono:wght@400;700&amp;display=swap"
     />
     <link rel="stylesheet" href="/css/theme.css" />
+    <link rel="stylesheet" href="/css/game.css" />
+    <link rel="stylesheet" href="/css/chrome.css" />
+    <link rel="stylesheet" href="/css/hub.css" />
     <script type="module" src="/js/home.js"></script>
   </head>
-  <body>
-    <main>
-      <h1>Scrum Jam</h1>
-      <div class="card stack">
-        <p class="text-muted">Daily team games.</p>
-        <nav class="row" id="games" aria-label="Games">Loading games…</nav>
+  <body id="top">
+    <header class="site-header">
+      <div class="site-wrap site-bar">
+        <a class="brand" href="/">
+          <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+          Scrum Jam
+        </a>
+        <nav class="site-nav" aria-label="Main">
+          <a class="site-link" href="#games">Games</a>
+          <a class="site-link" href="#how">How it works</a>
+          <a class="btn" id="start-room" href="#games" data-needs-rooms>Start a room</a>
+        </nav>
       </div>
-      <section class="card stack" id="rooms" aria-labelledby="rooms-title" hidden>
-        <h2 id="rooms-title">In a room</h2>
-        <p class="text-muted">Play together, each on your own device.</p>
-        <nav class="row" id="room-games" aria-label="Room games"></nav>
+    </header>
+
+    <main class="hub">
+      <section class="hub-section" aria-labelledby="hero-title">
+        <div class="site-wrap hub-hero">
+          <div class="hub-intro">
+            <p class="hub-badge">No sign-up. No install.</p>
+            <h1 class="hub-headline" id="hero-title">Five-minute games for the start of your call.</h1>
+            <p class="text-muted hub-lead">
+              Scrum Jam is a set of word and party games built for a shared screen. One person shares, everyone shouts
+              answers, and you are back to work before the coffee is cold.
+            </p>
+            <div class="row">
+              <a class="btn btn-primary" href="/guess-the-word.html">Play today's Guess the Word &rarr;</a>
+              <a class="btn" id="browse" href="#games">Browse all games</a>
+            </div>
+            <noscript><p>Scrum Jam needs JavaScript.</p></noscript>
+          </div>
+
+          <div class="hub-panel hub-hero-panel">
+            <div class="hub-panel-head">
+              <p class="hub-panel-title">Guess the Word</p>
+              <p class="text-muted">Today's puzzle</p>
+            </div>
+            <a class="hub-board-link" href="/guess-the-word.html">
+              <span class="hub-board" id="hero-board" role="img" aria-label="Today's Guess the Word"></span>
+            </a>
+            <ul class="hub-legend">
+              <li><span class="hub-key hub-key-correct" aria-hidden="true"></span>Right spot</li>
+              <li><span class="hub-key hub-key-present" aria-hidden="true"></span>Wrong spot</li>
+              <li><span class="hub-key hub-key-absent" aria-hidden="true"></span>Not in the word</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="hub-section" aria-labelledby="ways-title">
+        <div class="site-wrap hub-block">
+          <div class="hub-heading">
+            <h2 id="ways-title">Two ways to play</h2>
+            <p class="text-muted">Every game says which one it uses, so nobody has to explain the setup.</p>
+          </div>
+          <div class="hub-ways">
+            <div class="card hub-way">
+              <h3>Shared screen</h3>
+              <p class="text-muted">
+                One person shares their screen and types. Everyone else calls out answers. The team solves one puzzle
+                together, and the type is big enough to read through a video call.
+              </p>
+              <p class="text-muted hub-count" id="solo-count"></p>
+            </div>
+            <div class="card hub-way" data-needs-rooms>
+              <h3>Room link</h3>
+              <p class="text-muted">
+                The host pastes a link into the chat. Everyone joins on their own device with a display name, which
+                makes voting, secret clues and simultaneous answers possible.
+              </p>
+              <p class="text-muted hub-count" id="room-count"></p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="hub-section" id="games" aria-labelledby="games-title">
+        <div class="site-wrap hub-block">
+          <div class="hub-games-head">
+            <div class="hub-heading">
+              <h2 id="games-title">The games</h2>
+              <p class="text-muted">Each one takes two to five minutes. A new puzzle every day, the same for everyone.</p>
+            </div>
+            <div class="row">
+              <a class="btn" id="pick" href="/wheel.html">Pick for us</a>
+              <div class="mode-toggle" id="mode-toggle" role="group" aria-label="Filter games" data-needs-rooms></div>
+            </div>
+          </div>
+          <p id="games-status" role="status">Loading games…</p>
+          <ul class="hub-grid" id="game-grid"></ul>
+        </div>
+      </section>
+
+      <section class="hub-section" id="how" aria-labelledby="how-title">
+        <div class="site-wrap hub-how">
+          <div class="hub-steps-col">
+            <h2 id="how-title">How a round goes</h2>
+            <ol class="hub-steps">
+              <li>
+                <p class="hub-step-title">Open Scrum Jam and pick a game</p>
+                <p class="text-muted">
+                  Everyone gets the same puzzle each day. Or hit "Pick for us" above the game list and let the wheel
+                  choose.
+                </p>
+              </li>
+              <li>
+                <p class="hub-step-title">Share your screen<span data-needs-rooms>, or paste the room link</span></p>
+                <p class="text-muted">
+                  Nobody creates an account.<span data-needs-rooms> Room players type a name and they are in.</span>
+                </p>
+              </li>
+              <li>
+                <p class="hub-step-title">Play, then drop the result in the chat</p>
+                <p class="text-muted">The summary gives nothing away, so teammates who missed the call can still play.</p>
+              </li>
+            </ol>
+          </div>
+          <div class="hub-panel hub-example">
+            <div class="hub-panel-head">
+              <p class="text-muted">Result to paste</p>
+            </div>
+            <pre
+              class="hub-result text-mono"
+              id="example-result"
+              role="img"
+              aria-label="Example result: solved in 4 of 6, shown as rows of colored squares with no letters"
+            ></pre>
+          </div>
+        </div>
       </section>
     </main>
+
+    <footer class="site-wrap site-footer">
+      <p>Scrum Jam. Original puzzles, written and queued a year ahead.</p>
+      <nav class="site-nav" aria-label="Footer">
+        <a class="site-link" href="#games">Games</a>
+        <a class="site-link" href="#how">How it works</a>
+        <a class="site-link" href="#top">Back to top</a>
+      </nav>
+    </footer>
   </body>
 </html>

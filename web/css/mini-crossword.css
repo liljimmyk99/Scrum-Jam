@@ -46,7 +46,7 @@
   min-width: 0;
   padding: 0;
   background: var(--color-tile);
-  border: var(--focus-width) solid var(--color-border-strong);
+  border: var(--focus-width) solid var(--color-outline);
   border-radius: var(--radius-sm);
   font-family: var(--font-mono);
   font-weight: 700;
@@ -75,6 +75,7 @@
 
 .cw-active {
   background: var(--color-active);
+  border-color: var(--color-muted);
 }
 
 .cw-cursor {

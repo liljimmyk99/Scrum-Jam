@@ -67,7 +67,9 @@ export function mount(container, { move, announce }) {
     const clue = clueForm.input.value.trim();
     if (clue) move({ turn: current.turn, clue });
   });
-  const sent = el("p", "room-note");
+  const sent = el("p", "room-note clue-sent");
+  // Always in the page, so screen readers hear the text arrive.
+  sent.setAttribute("role", "status");
 
   const progress = el("div", "room-status text-muted");
   const count = el("span");
@@ -148,8 +150,7 @@ export function mount(container, { move, announce }) {
 
       clueForm.form.hidden = !clueing || role !== "giver";
       setText(clueForm.send, view.yourClue ? "Change clue" : "Send clue");
-      sent.hidden = clueForm.form.hidden || !view.yourClue;
-      setText(sent, sentText(view.yourClue));
+      setText(sent, clueForm.form.hidden || !view.yourClue ? "" : sentText(view.yourClue));
 
       progress.hidden = !clueing;
       setText(count, cluesInText(view));

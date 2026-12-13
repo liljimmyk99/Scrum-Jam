@@ -77,6 +77,7 @@ func init() { games.Register(game{}) }
 
 func (game) Name() string  { return Name }
 func (game) Title() string { return "Guess by Meaning" }
+func (game) Blurb() string { return "Every guess is scored by how close its meaning is." }
 
 func (game) Validate(raw json.RawMessage) error {
 	_, err := parse(raw)

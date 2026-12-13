@@ -22,6 +22,10 @@ internal/games/wordvec/  trimmed word vectors (GloVe, PDDL), rebuilt by tools/bu
 puzzles/<game>/      one JSON file per day: YYYY-MM-DD.json (embedded by puzzles/embed.go)
 tools/               generators (tools/genpuzzles); tools/wscheck (tunnel test server, not part of the app)
 web/                 embedded front end: *.html, css/, js/ (ES modules; shared/ is the common frame, pure logic in *-logic.js and gtw-*.js)
+                     hub: index.html (js/home.js) and wheel.html, "Pick for us" (js/wheel.js; #room opens on room games)
+                     hub: index.html, js/home.js, js/hub-logic.js, css/hub.css; css/chrome.css (header, brand, footer, mode toggle),
+                     js/shared/mode-toggle.js and catalog.js (both game lists) are for any hub page.
+                     The list comes from the API (Title and Blurb), so a new game needs no hub edit
                      rooms: room.html (also served at /r/{code}), js/room.js, room-logic.js, room-socket.js, room-views/ (one per screen),
                      rooms/<slug>.js (one renderer per room game; the contract is in js/room-views/round.js),
                      rooms/common.js (shared by them), css/rooms/<slug>.css (loaded by the renderer)

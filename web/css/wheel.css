@@ -1,0 +1,171 @@
+/* The "Pick for us" wheel. Header and toggle are in chrome.css; the spin lasts
+   as long as SPIN_MS in js/wheel.js allows for. */
+.wheel-title {
+  font-size: var(--text-lg);
+}
+
+.wheel-page {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-7);
+  padding-top: var(--space-6);
+  padding-bottom: var(--space-8);
+}
+
+.wheel-stage {
+  flex: 0 1 32rem;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.wheel-pointer {
+  position: relative;
+  z-index: 1;
+  width: var(--space-6);
+  margin-bottom: calc(-1 * var(--space-2));
+  fill: var(--color-text);
+  stroke: var(--color-bg);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.wheel-frame {
+  position: relative;
+  width: 100%;
+}
+
+.wheel-disc {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  transition: transform 4s cubic-bezier(0.16, 0.7, 0.2, 1);
+}
+
+.wheel-slice {
+  stroke: var(--color-bg);
+  stroke-width: 3;
+}
+
+.wheel-fill-blue {
+  fill: var(--color-blue);
+}
+
+.wheel-fill-green {
+  fill: var(--color-green);
+}
+
+.wheel-fill-orange {
+  fill: var(--color-orange);
+}
+
+.wheel-fill-purple {
+  fill: var(--color-purple);
+}
+
+.wheel-name {
+  fill: var(--color-on-accent);
+  font-weight: 600;
+  text-anchor: end;
+  dominant-baseline: central;
+}
+
+.wheel-rim {
+  fill: none;
+  stroke: var(--color-border);
+  stroke-width: 6;
+}
+
+.wheel-spin {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 23%;
+  min-width: var(--touch-min);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  padding: 0;
+  border: 6px solid var(--color-bg);
+  border-radius: 50%;
+  background: var(--color-text);
+  color: var(--color-on-accent);
+  font-size: var(--text-lg);
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+/* Inside the dark border: a ring outside would vanish against the slices. */
+.wheel-spin:focus-visible {
+  outline-offset: calc(-2 * var(--focus-width));
+}
+
+.wheel-spin[aria-disabled="true"] {
+  cursor: default;
+}
+
+.wheel-side {
+  flex: 1 1 18rem;
+  min-width: 0;
+  max-width: 25rem;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+#wheel-status:empty,
+.wheel-hint:empty {
+  display: none;
+}
+
+.wheel-text {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.wheel-picked {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.wheel-picked h2 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.wheel-swatch {
+  flex: none;
+  width: var(--space-3);
+  height: var(--space-3);
+  border-radius: var(--focus-width);
+}
+
+.wheel-swatch-blue {
+  background: var(--color-blue);
+}
+
+.wheel-swatch-green {
+  background: var(--color-green);
+}
+
+.wheel-swatch-orange {
+  background: var(--color-orange);
+}
+
+.wheel-swatch-purple {
+  background: var(--color-purple);
+}
+
+.wheel-hint {
+  font-size: var(--text-sm);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wheel-disc {
+    transition: none;
+  }
+}

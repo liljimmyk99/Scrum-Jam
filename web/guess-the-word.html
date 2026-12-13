@@ -52,7 +52,7 @@
       <p class="game-error" id="error" role="alert"></p>
       <p class="sr-only" id="status" role="status" aria-live="polite"></p>
 
-      <div class="gtw-board" id="board" role="grid" aria-label="Guess board"></div>
+      <div class="gtw-board" id="board" role="table" aria-label="Guess board"></div>
 
       <section class="card stack game-ending" id="ending" aria-labelledby="ending-title" hidden>
         <h2 id="ending-title" tabindex="-1"></h2>
@@ -63,14 +63,11 @@
         <pre class="game-share" id="share-text" hidden></pre>
         <div class="row">
           <a class="btn" href="/">Play another</a>
-          <button class="btn btn-accent" type="button" id="spin-new" disabled aria-describedby="spin-note">
-            Spin for a new game
-          </button>
+          <a class="btn btn-accent" href="/wheel.html">Spin for a new game</a>
         </div>
-        <p class="text-muted" id="spin-note">The wheel is coming soon.</p>
       </section>
 
-      <div id="keyboard" aria-label="Keyboard"></div>
+      <div id="keyboard" role="group" aria-label="Keyboard"></div>
     </main>
   </body>
 </html>

@@ -27,6 +27,8 @@ type Game interface {
 	Name() string
 	// Title is the player-facing name.
 	Title() string
+	// Blurb is the one-line description shown in the game list.
+	Blurb() string
 	// Validate reports whether raw is a well-formed, solvable puzzle.
 	Validate(raw json.RawMessage) error
 	// Info returns the spoiler-free data the page needs before the first move.

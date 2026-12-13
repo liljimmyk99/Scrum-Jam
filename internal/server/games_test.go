@@ -1,6 +1,7 @@
 package server
 
 import (
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -9,6 +10,7 @@ import (
 	"time"
 
 	"github.com/liljimmyk99/Scrum-Jam/internal/config"
+	"github.com/liljimmyk99/Scrum-Jam/internal/games"
 )
 
 func gamesServer() http.Handler {
@@ -26,6 +28,22 @@ func call(h http.Handler, method, path, body string) *httptest.ResponseRecorder 
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
 	return rec
+}
+
+func TestGameListHasBlurbs(t *testing.T) {
+	rec := call(gamesServer(), "GET", "/api/games", "")
+	var body struct{ Games []gameLink }
+	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+		t.Fatal(err)
+	}
+	if len(body.Games) != len(games.All())+1 {
+		t.Fatalf("got %d games", len(body.Games))
+	}
+	for _, g := range body.Games {
+		if g.Slug == "" || g.Title == "" || g.Blurb == "" {
+			t.Errorf("incomplete list entry %+v", g)
+		}
+	}
 }
 
 func TestGameRoutes(t *testing.T) {

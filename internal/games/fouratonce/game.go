@@ -87,6 +87,7 @@ func init() { games.Register(game{}) }
 
 func (game) Name() string  { return Name }
 func (game) Title() string { return "Four at Once" }
+func (game) Blurb() string { return "Four word grids, one set of guesses." }
 
 func (game) Validate(raw json.RawMessage) error {
 	_, err := parse(raw)
