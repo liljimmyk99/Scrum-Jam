@@ -42,6 +42,7 @@ Every measure, where it lives, and what is planned. A change that adds, removes 
 | Resource limits, so a flood cannot starve the other apps on the host: 256 MB memory, 128 processes, half a CPU; logs capped at 3 x 10 MB | `compose.yaml` | review |
 | Timed rounds: deadlines are kept and checked by the server (`rooms.Advancer`, run by the hub), never taken from the browser; the countdown on the page is only a display, and a move names the turn it is for, so a late one is refused | `internal/rooms`, `internal/games` | `internal/rooms/rooms_test.go`, each game's tests |
 | Quick Polls: who voted for what is sent only once the poll is revealed | `internal/games/quickpolls` | `internal/games/quickpolls` tests |
+| Quick Trivia: the correct option and everyone's picks are sent only once the question is revealed; scores update only then; the first answer stands | `internal/games/quicktrivia` | `internal/games/quicktrivia` tests |
 
 ## Planned (M1)
 
