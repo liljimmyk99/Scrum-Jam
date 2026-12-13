@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pick for us · Scrum Jam</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;600;700&amp;family=Geist+Mono:wght@400;700&amp;display=swap"
+    />
+    <link rel="stylesheet" href="/css/theme.css" />
+    <link rel="stylesheet" href="/css/game.css" />
+    <link rel="stylesheet" href="/css/chrome.css" />
+    <link rel="stylesheet" href="/css/wheel.css" />
+    <script type="module" src="/js/wheel.js"></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="site-wrap site-bar">
+        <div class="row">
+          <a class="site-link" href="/">&larr; All games</a>
+          <h1 class="wheel-title">Pick for us</h1>
+        </div>
+        <div class="mode-toggle" id="mode-toggle" role="group" aria-label="Which games are on the wheel"></div>
+      </div>
+    </header>
+
+    <main class="site-wrap wheel-page">
+      <div class="wheel-stage" id="stage" hidden>
+        <svg class="wheel-pointer" viewBox="0 0 28 22" aria-hidden="true"><path d="M2 2h24L14 20z" /></svg>
+        <div class="wheel-frame">
+          <div id="wheel" role="img" aria-label="Game wheel">
+            <svg class="wheel-disc" id="disc" viewBox="0 0 440 440" aria-hidden="true"></svg>
+          </div>
+          <button class="wheel-spin" type="button" id="spin" aria-label="Spin the wheel">Spin</button>
+        </div>
+      </div>
+
+      <div class="wheel-side">
+        <p id="wheel-status" role="status">Loading games…</p>
+        <noscript><p>Scrum Jam needs JavaScript.</p></noscript>
+        <p class="sr-only" id="announce" role="status" aria-live="polite"></p>
+
+        <div class="wheel-text" id="intro" hidden>
+          <h2>Can't agree? Spin for it.</h2>
+          <p class="text-muted">
+            The wheel picks one game from the list. Whatever it lands on, that is what the team plays.
+          </p>
+        </div>
+
+        <div class="wheel-text" id="spinning" hidden>
+          <h2>Spinning</h2>
+          <p class="text-muted">No take-backs.</p>
+        </div>
+
+        <section class="card stack" id="result" aria-labelledby="picked-name" hidden>
+          <p class="text-muted">Today you are playing</p>
+          <div class="wheel-picked">
+            <span class="wheel-swatch" id="swatch" aria-hidden="true"></span>
+            <h2 id="picked-name"></h2>
+          </div>
+          <p class="text-muted" id="picked-blurb"></p>
+          <div class="row">
+            <a class="btn btn-primary" id="play" href="/">Play it &rarr;</a>
+            <button class="btn" type="button" id="again">Spin again</button>
+          </div>
+        </section>
+
+        <p class="text-muted wheel-hint" id="hint"></p>
+      </div>
+    </main>
+  </body>
+</html>

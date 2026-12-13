@@ -66,6 +66,8 @@ function card({ name, blurb, tag, color, href, playLabel }) {
 }
 
 function renderGames(mode) {
+  // The wheel opens on the same list.
+  $("pick").href = mode === "room" ? "/wheel.html#room" : "/wheel.html";
   if (!catalog) return;
   const games = catalog[mode];
   grid.textContent = "";
