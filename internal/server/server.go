@@ -4,6 +4,9 @@ package server
 import (
 	"io/fs"
 	"net/http"
+	"path"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/liljimmyk99/Scrum-Jam/internal/config"
@@ -73,6 +76,12 @@ func (s *Server) Handler() http.Handler {
 	s.registerGuessTheWord(mux)
 	s.registerGames(mux)
 	s.registerRooms(mux)
+	// Any other API path answers in JSON, not with the not-found page.
+	apiNotFound := func(w http.ResponseWriter, _ *http.Request) {
+		writeErr(w, http.StatusNotFound, errNotFound)
+	}
+	mux.HandleFunc("/api", apiNotFound)
+	mux.HandleFunc("/api/", apiNotFound)
 	// Registered without a method so it does not conflict with the API routes,
 	// which handle their own methods (to answer in JSON).
 	files := http.FileServerFS(s.site)
@@ -82,7 +91,36 @@ func (s *Server) Handler() http.Handler {
 			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 			return
 		}
+		if !s.servable(r.URL.Path) {
+			s.notFound(w)
+			return
+		}
 		files.ServeHTTP(w, r)
 	})
 	return secure(mux)
+}
+
+// servable reports whether urlPath is a file of the site, or its root (the
+// index page). Other directories are not, so nothing is ever listed.
+func (s *Server) servable(urlPath string) bool {
+	name := strings.TrimPrefix(path.Clean("/"+urlPath), "/")
+	if name == "" {
+		return true
+	}
+	// fs.Stat refuses names that fail fs.ValidPath.
+	info, err := fs.Stat(s.site, name)
+	return err == nil && !info.IsDir()
+}
+
+// notFound answers 404 with the site's not-found page.
+func (s *Server) notFound(w http.ResponseWriter) {
+	page, err := fs.ReadFile(s.site, "404.html")
+	if err != nil {
+		http.Error(w, "not found", http.StatusNotFound)
+		return
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Header().Set("Content-Length", strconv.Itoa(len(page)))
+	w.WriteHeader(http.StatusNotFound)
+	_, _ = w.Write(page) // net/http drops the body for HEAD
 }
