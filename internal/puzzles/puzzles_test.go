@@ -2,6 +2,7 @@ package puzzles
 
 import (
 	"errors"
+	"strings"
 	"testing"
 	"testing/fstest"
 	"time"
@@ -137,6 +138,25 @@ func TestEscapeViaFS(t *testing.T) {
 	// A game name that is syntactically fine must not reach files outside <game>/.
 	l := New(fixture(), time.UTC, nil)
 	if _, err := l.ForDate("secret", "2026-02-28"); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("got %v", err)
+	}
+}
+
+func TestDates(t *testing.T) {
+	fsys := fixture()
+	fsys["guess-the-word/notes.txt"] = &fstest.MapFile{Data: []byte("x")}
+	fsys["guess-the-word/2026-02-30.json"] = &fstest.MapFile{Data: []byte(`{}`)}
+	fsys["guess-the-word/2026-01-01.json/x"] = &fstest.MapFile{Data: []byte(`{}`)} // a folder, not a file
+	l := New(fsys, time.UTC, nil)
+	got, err := l.Dates("guess-the-word")
+	want := []string{"2026-02-28", "2026-03-01", "2026-03-02", "2026-03-03", "2026-03-04"}
+	if err != nil || strings.Join(got, ",") != strings.Join(want, ",") {
+		t.Fatalf("got %v %v", got, err)
+	}
+	if got, err := l.Dates("no-such-game"); err != nil || len(got) != 0 {
+		t.Fatalf("missing game: %v %v", got, err)
+	}
+	if _, err := l.Dates("../x"); !errors.Is(err, ErrInvalidGame) {
 		t.Fatalf("got %v", err)
 	}
 }

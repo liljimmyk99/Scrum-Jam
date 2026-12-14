@@ -1,6 +1,8 @@
 // The page frame every game shares: header, How to play, timer, messages and
 // the ending panel. A game page is <main class="game" id="game"></main> plus a
-// script that calls createShell and startDaily.
+// script that calls createShell and startDaily. `?date=YYYY-MM-DD` on the page
+// plays that past day's puzzle instead of today's.
+import { ARCHIVE_MESSAGES, datedShare, pickDate, tagText } from "../archive-logic.js";
 import { ApiError, fetchPuzzle, fetchToday, postMove } from "./api.js";
 import { errorMessage } from "./format.js";
 import { getStorage, loadState, saveState } from "./storage.js";
@@ -11,6 +13,7 @@ import { button, el, keepFocus, wireCopy, wireHelp, wireTimer } from "./widgets.
  *  - area: the element the game draws in
  *  - timer: {start(), stop()}
  *  - showError(message), announce(message) (screen readers), clear with ""
+ *  - setDay({date, archive}): the tag and the copied result say which day
  *  - showEnding({headline, share, detail, focus}): `share` is the Copy result
  *    text, `detail` an optional element (the revealed answer), `focus` moves
  *    focus to the headline (pass false when restoring a finished game)
@@ -24,7 +27,8 @@ export function createShell({ title, help, wide = false }) {
   const back = el("a", "game-back", "← All games");
   back.href = "/";
   const titleRow = el("div", "row");
-  titleRow.append(el("h1", "game-title", title), el("span", "game-tag", "Today's puzzle"));
+  const tag = el("span", "game-tag", "Today's puzzle");
+  titleRow.append(el("h1", "game-title", title), tag);
   const tools = el("div", "row");
   const helpToggle = button("How to play");
   helpToggle.setAttribute("aria-expanded", "false");
@@ -75,7 +79,9 @@ export function createShell({ title, help, wide = false }) {
   another.href = "/";
   const spin = el("a", "btn btn-accent", "Spin for a new game");
   spin.href = "/wheel.html";
-  nextRow.append(another, spin);
+  const past = el("a", "btn", "Past puzzles");
+  past.href = "/archive.html";
+  nextRow.append(another, spin, past);
   ending.append(headline, detail, copyRow, shareEl, nextRow);
 
   main.append(header, helpPanel, error, status, area, ending);
@@ -83,6 +89,7 @@ export function createShell({ title, help, wide = false }) {
   wireHelp(helpPanel, helpToggle, helpClose);
   const timer = wireTimer(timerToggle, timerLabel, timerDisplay);
   let share = "";
+  let day = { date: null, archive: false };
   wireCopy(copy, copied, shareEl, () => share);
 
   return {
@@ -94,8 +101,12 @@ export function createShell({ title, help, wide = false }) {
     announce(message) {
       status.textContent = message;
     },
+    setDay(value) {
+      day = value;
+      tag.textContent = tagText(day);
+    },
     showEnding({ headline: text, share: result, detail: node = null, focus = true }) {
-      share = result;
+      share = datedShare(result, day);
       headline.textContent = text;
       detail.textContent = "";
       if (node) detail.appendChild(node);
@@ -108,18 +119,24 @@ export function createShell({ title, help, wide = false }) {
 }
 
 /**
- * Load today's puzzle and any saved progress. `validate(data, puzzle)` returns
+ * Load the page's puzzle (today's, or the past day in `?date=`) and any saved
+ * progress for that day. `validate(data, puzzle)` returns
  * a clean copy of saved data or null. Returns null after showing an error, or
  * {date, puzzle, saved, save(data), move(body)}. `move` posts to the server,
  * shows any error and returns the reply or null; while one is in flight
  * further calls return null.
  */
 export async function startDaily({ slug, shell, validate, messages = {} }) {
-  const report = (err) => shell.showError(errorMessage(err instanceof ApiError ? err.code : "network", messages));
+  let all = messages;
+  const report = (err) => shell.showError(errorMessage(err instanceof ApiError ? err.code : "network", all));
   let date;
   let puzzle;
   try {
-    date = await fetchToday();
+    const day = pickDate(window.location.search, await fetchToday());
+    if (day.error || day.archive) all = { ...ARCHIVE_MESSAGES, ...messages };
+    if (day.error) throw new ApiError(day.error);
+    shell.setDay(day);
+    date = day.date;
     puzzle = await fetchPuzzle(slug, date);
   } catch (err) {
     report(err);

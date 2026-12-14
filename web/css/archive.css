@@ -1,0 +1,61 @@
+/* The Past puzzles page. Header is in chrome.css. */
+.archive-title {
+  font-size: var(--text-lg);
+}
+
+.archive-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding-top: var(--space-6);
+  padding-bottom: var(--space-8);
+}
+
+.archive-lead {
+  max-width: var(--content-width);
+}
+
+.archive-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+  gap: var(--space-4);
+}
+
+.archive-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.archive-head h2 {
+  font-size: var(--text-lg);
+}
+
+.archive-days {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.archive-day {
+  font-size: var(--text-sm);
+}
+
+.archive-more summary {
+  cursor: pointer;
+  min-height: var(--touch-min);
+  display: flex;
+  align-items: center;
+  color: var(--color-muted);
+}
+
+.archive-more .archive-days {
+  margin-top: var(--space-2);
+}
