@@ -177,7 +177,7 @@
 // # Race mode
 //
 // Package internal/games/race (slug "race", offered when the server has
-// puzzle files). setup is {"games":[{"slug","title"}],"minutes":[int],
+// puzzle files; the games and day choice are internal/games/daily's). setup is {"games":[{"slug","title"}],"minutes":[int],
 // "defaultMinutes":int}; options are {"game":slug,"date":"YYYY-MM-DD" or ""
 // for today,"minutes":int}, any left out for the default. invalid_options is a
 // choice not offered; no_puzzle is a day without that game's puzzle, or a
@@ -192,6 +192,28 @@
 // "answer" only once they have finished or the race is over. The race ends
 // when time is up or every connected player has finished, then shows the
 // reveal for 10 s before results.
+//
+// # Team vote
+//
+// Package internal/games/vote (slug "vote", offered with race). setup is
+// {"games":[{"slug","title"}],"seconds":[int],"defaultSeconds":int}; options
+// are {"game","date","seconds"}, with the same defaults and errors as race.
+// Move {"turn":n,"action":value}, the action as in race; a vote for any turn
+// but the current one is wrong_turn, and a vote after the turn's time or at the
+// reveal is too_late. Each vote is checked against the shared board with the
+// game's rules (the same refusals as race, and already_guessed for a guess
+// already on the board in every game) and replaces the player's earlier
+// vote that turn. A turn closes once every connected player of the round has
+// voted (and at least one has) or its time is up. The guess with the most
+// votes is played; a tie goes to the guess whose earliest vote still standing
+// was cast first. A turn without a vote plays nothing; three in a row end the
+// game. The view is {"game","title","date","today","board","turnSeconds",
+// "turn","secondsLeft","over","stalled"?,"team":{"actions","reply","status"},
+// "tally":[{"action","count"}],"voted":[id],"last"?:{"turn","played"?,"by"?,
+// "tie","options":[{"action","count","voters"}]},"you"?:{"vote"},
+// "answer"?:[string]}. The open turn's tally and "voted" name no one's guess;
+// "last" (the closed turn) does. "answer" is only at the reveal (10 s) and
+// "team.reply" holds it only once the puzzle is over.
 //
 // # Demo game
 //

@@ -1,0 +1,109 @@
+/* The daily game boards of Race and Team vote, and the host's choices.
+   Uses only variables from theme.css. */
+.daily-choice > * + * {
+  margin-top: var(--space-2);
+}
+
+/* Letter and equation tiles */
+.daily-tiles {
+  display: grid;
+  gap: var(--space-2);
+  justify-content: center;
+}
+
+.daily-tile-row {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.daily-tiles-5 .daily-tile-row {
+  grid-template-columns: repeat(5, 3rem);
+}
+
+.daily-tiles-8 .daily-tile-row {
+  grid-template-columns: repeat(8, 2.5rem);
+}
+
+.daily-tile {
+  width: 100%;
+  min-width: 0;
+  aspect-ratio: 1;
+  font-size: var(--text-lg);
+}
+
+@media (max-width: 30rem) {
+  .daily-tiles-5 .daily-tile-row {
+    grid-template-columns: repeat(5, 2.5rem);
+  }
+
+  .daily-tiles-8 .daily-tile-row {
+    grid-template-columns: repeat(8, 2rem);
+  }
+
+  .daily-tile {
+    min-height: 0;
+    font-size: var(--text-base);
+  }
+}
+
+.daily-guess .field {
+  text-transform: uppercase;
+}
+
+/* Group the Words. Set colors, easiest first: blue, green, orange, purple. */
+.daily-words {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.daily-word {
+  min-height: var(--space-8);
+  padding: var(--space-1);
+  overflow-wrap: anywhere;
+}
+
+.daily-word[aria-pressed="true"] {
+  background: var(--color-text);
+  border-color: var(--color-text);
+  color: var(--color-on-accent);
+}
+
+@media (max-width: 30rem) {
+  .daily-word {
+    font-size: var(--text-sm);
+  }
+}
+
+.daily-set {
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  color: var(--color-on-accent);
+  text-align: center;
+  font-weight: 600;
+}
+
+.daily-set-name {
+  font-size: var(--text-sm);
+  text-transform: uppercase;
+}
+
+.daily-set-0 {
+  background: var(--color-blue);
+}
+
+.daily-set-1 {
+  background: var(--color-green);
+}
+
+.daily-set-2 {
+  background: var(--color-orange);
+}
+
+.daily-set-3 {
+  background: var(--color-purple);
+}
+
+.daily-found > * + * {
+  margin-top: var(--space-2);
+}

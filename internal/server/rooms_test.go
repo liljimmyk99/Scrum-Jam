@@ -210,16 +210,22 @@ func TestNoDemoGameByDefault(t *testing.T) {
 	}
 }
 
-// Race mode needs the puzzle files, so it is offered only with them.
-func TestRaceNeedsPuzzles(t *testing.T) {
+// Race and Team vote need the puzzle files, so they are offered only with them.
+func TestDailyModesNeedPuzzles(t *testing.T) {
 	rec := httptest.NewRecorder()
 	newTestServer().ServeHTTP(rec, httptest.NewRequest("GET", "/api/rooms/games", nil))
-	if strings.Contains(rec.Body.String(), `"slug":"race"`) {
-		t.Errorf("race without puzzles: %s", rec.Body.String())
+	if got := rec.Body.String(); strings.Contains(got, `"slug":"race"`) || strings.Contains(got, `"slug":"vote"`) {
+		t.Errorf("daily modes without puzzles: %s", got)
 	}
 	rec = httptest.NewRecorder()
 	gamesServer().ServeHTTP(rec, httptest.NewRequest("GET", "/api/rooms/games", nil))
-	if got := rec.Body.String(); !strings.Contains(got, `"slug":"race"`) || !strings.Contains(got, `"setup":{"games":[{"slug":"guess-the-word"`) {
+	got := rec.Body.String()
+	for _, slug := range []string{"race", "vote"} {
+		if !strings.Contains(got, `"slug":"`+slug+`"`) {
+			t.Errorf("no %s in %s", slug, got)
+		}
+	}
+	if strings.Count(got, `"setup":{"games":[{"slug":"guess-the-word"`) != 2 {
 		t.Errorf("got %s", got)
 	}
 }

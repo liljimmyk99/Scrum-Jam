@@ -20,10 +20,6 @@
   color: var(--color-orange);
 }
 
-.race-choice > * + * {
-  margin-top: var(--space-2);
-}
-
 .race-list {
   padding: 0;
   list-style: none;
@@ -45,108 +41,4 @@
 
 .race-solved .race-detail {
   color: var(--color-green);
-}
-
-/* Letter and equation tiles */
-.race-tiles {
-  display: grid;
-  gap: var(--space-2);
-  justify-content: center;
-}
-
-.race-tile-row {
-  display: grid;
-  gap: var(--space-2);
-}
-
-.race-tiles-5 .race-tile-row {
-  grid-template-columns: repeat(5, 3rem);
-}
-
-.race-tiles-8 .race-tile-row {
-  grid-template-columns: repeat(8, 2.5rem);
-}
-
-.race-tile {
-  width: 100%;
-  min-width: 0;
-  aspect-ratio: 1;
-  font-size: var(--text-lg);
-}
-
-@media (max-width: 30rem) {
-  .race-tiles-5 .race-tile-row {
-    grid-template-columns: repeat(5, 2.5rem);
-  }
-
-  .race-tiles-8 .race-tile-row {
-    grid-template-columns: repeat(8, 2rem);
-  }
-
-  .race-tile {
-    min-height: 0;
-    font-size: var(--text-base);
-  }
-}
-
-.race-guess .field {
-  text-transform: uppercase;
-}
-
-/* Group the Words. Set colors, easiest first: blue, green, orange, purple. */
-.race-words {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--space-2);
-}
-
-.race-word {
-  min-height: var(--space-8);
-  padding: var(--space-1);
-  overflow-wrap: anywhere;
-}
-
-.race-word[aria-pressed="true"] {
-  background: var(--color-text);
-  border-color: var(--color-text);
-  color: var(--color-on-accent);
-}
-
-@media (max-width: 30rem) {
-  .race-word {
-    font-size: var(--text-sm);
-  }
-}
-
-.race-set {
-  padding: var(--space-3);
-  border-radius: var(--radius-md);
-  color: var(--color-on-accent);
-  text-align: center;
-  font-weight: 600;
-}
-
-.race-set-name {
-  font-size: var(--text-sm);
-  text-transform: uppercase;
-}
-
-.race-set-0 {
-  background: var(--color-blue);
-}
-
-.race-set-1 {
-  background: var(--color-green);
-}
-
-.race-set-2 {
-  background: var(--color-orange);
-}
-
-.race-set-3 {
-  background: var(--color-purple);
-}
-
-.race-found > * + * {
-  margin-top: var(--space-2);
 }

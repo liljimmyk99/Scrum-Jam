@@ -20,7 +20,9 @@ internal/rooms/      in-memory multiplayer rooms (no networking); doc.go is the 
 internal/games/      Game interface and registry; all/ imports every game, worksafe/ is the word denylist; room games (rooms.Game) live here too, with their content
 internal/games/<g>/  per-game rules (scoring etc.)
 internal/games/wordvec/  trimmed word vectors (GloVe, PDDL), rebuilt by tools/buildwordvec
-internal/games/race/     Race mode, a room game over the daily games (one Adapter per raceable game); the server adds it when it has puzzles
+internal/games/daily/    what the daily-game room modes share: one Adapter per daily game (moves checked with its own rules) and Pick (game and day)
+internal/games/race/     Race mode, a room game over the daily games (internal/games/daily); the server adds it when it has puzzles
+internal/games/vote/     Team vote, a room game over the daily games: one shared board, the most voted guess is played each turn; also added with puzzles
 puzzles/<game>/      one JSON file per day: YYYY-MM-DD.json (embedded by puzzles/embed.go)
 tools/               generators (tools/genpuzzles); tools/wscheck (tunnel test server, not part of the app)
 web/                 embedded front end: *.html, css/, js/ (ES modules; shared/ is the common frame, pure logic in *-logic.js and gtw-*.js)
@@ -37,6 +39,7 @@ web/                 embedded front end: *.html, css/, js/ (ES modules; shared/ 
                      APIs: GET /api/history, POST /api/{game}/{date}/result (internal/server/history.go)
                      rooms: room.html (also served at /r/{code}), js/room.js, room-logic.js, room-socket.js, room-views/ (one per screen),
                      rooms/<slug>.js (one renderer per room game, with setup() for host choices; the contract is in js/room-views/round.js),
+                     rooms/daily-boards.js and daily-logic.js (boards and host choices shared by race and vote; css/rooms/daily.css),
                      rooms/common.js (shared by them), css/rooms/<slug>.css (loaded by the renderer)
 web/test/            node --test unit tests for the pure JS modules (not embedded)
 docs/                security notes, deploy runbook
