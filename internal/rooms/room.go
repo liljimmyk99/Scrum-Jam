@@ -116,7 +116,7 @@ func (h *Hub) apply(r *room, s *seat, m clientMessage) error {
 		if err := hostOnly(); err != nil {
 			return err
 		}
-		return h.start(r)
+		return h.start(r, m.Options)
 	case "move":
 		switch {
 		case r.phase != PhaseRound:
@@ -174,7 +174,7 @@ func (h *Hub) apply(r *room, s *seat, m clientMessage) error {
 	return nil
 }
 
-func (h *Hub) start(r *room) error {
+func (h *Hub) start(r *room, options json.RawMessage) error {
 	if r.phase != PhaseLobby {
 		return ErrWrongPhase
 	}
@@ -192,7 +192,18 @@ func (h *Hub) start(r *room) error {
 		return err
 	}
 	env := Env{Now: h.now, Rand: rand.New(rand.NewPCG(binary.LittleEndian.Uint64(seed[:8]), binary.LittleEndian.Uint64(seed[8:])))}
-	round, err := r.game.NewRound(slices.Clone(players), env)
+	if string(options) == "null" {
+		options = nil
+	}
+	var round Round
+	var err error
+	if c, ok := r.game.(Configured); ok {
+		round, err = c.NewConfiguredRound(slices.Clone(players), env, options)
+	} else if len(options) > 0 {
+		return ErrInvalidMessage
+	} else {
+		round, err = r.game.NewRound(slices.Clone(players), env)
+	}
 	if err != nil {
 		return err
 	}

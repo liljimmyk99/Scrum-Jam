@@ -210,6 +210,20 @@ func TestNoDemoGameByDefault(t *testing.T) {
 	}
 }
 
+// Race mode needs the puzzle files, so it is offered only with them.
+func TestRaceNeedsPuzzles(t *testing.T) {
+	rec := httptest.NewRecorder()
+	newTestServer().ServeHTTP(rec, httptest.NewRequest("GET", "/api/rooms/games", nil))
+	if strings.Contains(rec.Body.String(), `"slug":"race"`) {
+		t.Errorf("race without puzzles: %s", rec.Body.String())
+	}
+	rec = httptest.NewRecorder()
+	gamesServer().ServeHTTP(rec, httptest.NewRequest("GET", "/api/rooms/games", nil))
+	if got := rec.Body.String(); !strings.Contains(got, `"slug":"race"`) || !strings.Contains(got, `"setup":{"games":[{"slug":"guess-the-word"`) {
+		t.Errorf("got %s", got)
+	}
+}
+
 func TestSocketOrigin(t *testing.T) {
 	_, ts := roomServer(t)
 	seat := createRoom(t, ts)

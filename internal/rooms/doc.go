@@ -49,7 +49,7 @@
 //	     200 Seat
 //	GET  /api/rooms/{code}/ws    WebSocket, same origin only
 //
-//	GameInfo = {"slug","title","blurb","howTo":[string],"minPlayers":int}
+//	GameInfo = {"slug","title","blurb","howTo":[string],"minPlayers":int,"setup"?:object}
 //	Seat     = {"code":string,"playerId":string,"token":string}
 //
 // Outside the API, GET /r/{code} is the page a shared link opens. It serves the
@@ -87,6 +87,8 @@
 //
 //	{"type":"auth","token":string}
 //	{"type":"start"}                  host, in lobby
+//	{"type":"start","options":{...}}  the same, with the host's choices for a
+//	                                  game whose GameInfo has "setup"
 //	{"type":"move","move":{...}}      a player of this round; shape is the game's
 //	{"type":"rename","name":string}   any seat, any phase
 //	{"type":"leave"}                  gives up the seat; answered by closed "left"
@@ -163,6 +165,34 @@
 // invalid_json, unsupported_media_type, body_too_large and
 // method_not_allowed.
 //
+// # Host choices
+//
+// A game whose GameInfo has "setup" (a Configured game) lets the host choose
+// before each round; "setup" holds what the lobby offers, and its shape is the
+// game's. The choices go with start as "options", up to the 4 KiB message cap.
+// A refused choice is answered with the game's error code and the room stays
+// in the lobby. Start without options uses the game's defaults; options for a
+// game without "setup" are invalid_message.
+//
+// # Race mode
+//
+// Package internal/games/race (slug "race", offered when the server has
+// puzzle files). setup is {"games":[{"slug","title"}],"minutes":[int],
+// "defaultMinutes":int}; options are {"game":slug,"date":"YYYY-MM-DD" or ""
+// for today,"minutes":int}, any left out for the default. invalid_options is a
+// choice not offered; no_puzzle is a day without that game's puzzle, or a
+// future day. Move {"action":value}, where value is the daily game's own: a
+// guess string for Guess the Word and Guess the Equation, four words for
+// Group the Words. Refusals are the game's codes (invalid_guess,
+// not_in_word_list, not_equation, already_guessed), plus already_finished and
+// too_late. The view is {"game","title","date","today":bool,"board",
+// "limit","secondsLeft","over":bool,"standings":[{"id","name","status",
+// "moves","ms"?}],"you"?:{"actions","reply","status"},"answer"?:[string]};
+// status is playing, solved or failed. "you" is only in a player's own view and
+// "answer" only once they have finished or the race is over. The race ends
+// when time is up or every connected player has finished, then shows the
+// reveal for 10 s before results.
+//
 // # Demo game
 //
 // Package demo (slug "tap", only with ROOMS_DEMO=1): move {"tap":true}; view
@@ -181,6 +211,9 @@
 // not know must be left out of their View: an id that was not passed to
 // NewRound is a watcher, who gets only what everyone may see. Never log
 // anything a player typed.
+//
+// A game the host sets up before each round implements Configured and
+// describes its choices in Info.Setup (see "Host choices").
 //
 // A Round whose phases end on a timer, or once everyone is in, also implements
 // Advancer. Take the time from Env.Now, send SecondsLeft in the view (the page

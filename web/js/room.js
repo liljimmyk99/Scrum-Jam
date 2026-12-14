@@ -154,9 +154,14 @@ function enter(code) {
     return sent;
   };
 
+  const addMessages = (more) => {
+    messages = { ...ROOM_MESSAGES, ...more };
+  };
+  const start = (options) => send(options ? { type: "start", options } : { type: "start" });
+
   const build = (state) => {
     if (state.phase === "lobby") {
-      return state.you.host ? lobbyView({ link, start: () => send({ type: "start" }) }) : waitingView({ rename });
+      return state.you.host ? lobbyView({ link, start, addMessages }) : waitingView({ rename });
     }
     if (state.phase === "results") {
       return resultsView({
@@ -170,9 +175,7 @@ function enter(code) {
       move: (move) => send({ type: "move", move }),
       announce: frame.announce,
       fail: frame.showError,
-      addMessages: (more) => {
-        messages = { ...ROOM_MESSAGES, ...more };
-      },
+      addMessages,
     });
   };
 
