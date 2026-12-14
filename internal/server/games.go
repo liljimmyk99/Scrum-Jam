@@ -29,6 +29,7 @@ func (s *Server) registerGames(mux *http.ServeMux) {
 	if s.puzzles == nil {
 		return
 	}
+	mux.HandleFunc("/api/archive", s.limited(http.MethodGet, s.handleArchive))
 	mux.HandleFunc("/api/{game}/{date}", s.limited(http.MethodGet, s.handleGameInfo))
 	mux.HandleFunc("/api/{game}/{date}/move", s.limited(http.MethodPost, s.handleGameMove))
 }

@@ -23,6 +23,8 @@ puzzles/<game>/      one JSON file per day: YYYY-MM-DD.json (embedded by puzzles
 tools/               generators (tools/genpuzzles); tools/wscheck (tunnel test server, not part of the app)
 web/                 embedded front end: *.html, css/, js/ (ES modules; shared/ is the common frame, pure logic in *-logic.js and gtw-*.js)
                      hub: index.html (js/home.js) and wheel.html, "Pick for us" (js/wheel.js; #room opens on room games)
+                     archive.html, "Past puzzles" (js/archive.js, archive-logic.js; GET /api/archive): any game page
+                     takes ?date=YYYY-MM-DD for a past day (never a future one); saved progress is keyed by game and date
                      hub: index.html, js/home.js, js/hub-logic.js, css/hub.css; css/chrome.css (header, brand, footer, mode toggle),
                      js/shared/mode-toggle.js and catalog.js (both game lists) are for any hub page.
                      The list comes from the API (Title and Blurb), so a new game needs no hub edit

@@ -1,4 +1,6 @@
 // Guess the Word page: wires the DOM to the pure logic in gtw-state.js.
+// `?date=YYYY-MM-DD` plays that past day's puzzle instead of today's.
+import { ARCHIVE_MESSAGES, datedShare, pickDate, tagText } from "./archive-logic.js";
 import { endingHeadline, shareText } from "./gtw-share.js";
 import { getStorage, loadGame, saveGame } from "./gtw-storage.js";
 import { fetchInfo, fetchToday, postGuess, ApiError } from "./gtw-api.js";
@@ -28,6 +30,7 @@ const KEY_ROWS = ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"];
 
 const storage = getStorage();
 let game = null;
+let day = { date: null, archive: false };
 let current = "";
 let timer = null;
 let busy = false;
@@ -205,7 +208,7 @@ async function init() {
   buildBoard();
   keyEls = buildKeyboard($("keyboard"), keyboardRows(), handleKey);
   wireHelp($("help"), $("help-toggle"), $("help-close"));
-  wireCopy($("copy-result"), $("copied"), $("share-text"), () => shareText(game));
+  wireCopy($("copy-result"), $("copied"), $("share-text"), () => datedShare(shareText(game), day));
   timer = wireTimer($("timer-toggle"), $("timer-label"), $("timer"));
   keepFocus($("help-toggle"));
   keepFocus($("timer-toggle"));
@@ -213,20 +216,26 @@ async function init() {
 
   game = newGame("");
   render();
+  let picked = day;
   try {
-    const date = await fetchToday();
-    await fetchInfo(date); // confirms a puzzle exists for today
-    game = loadGame(storage, date) || newGame(date);
+    picked = pickDate(window.location.search, await fetchToday());
+    if (picked.error) throw new ApiError(picked.error);
+    day = picked;
+    $("game-tag").textContent = tagText(day);
+    await fetchInfo(day.date); // confirms a puzzle exists for that day
+    game = loadGame(storage, day.date) || newGame(day.date);
   } catch (err) {
     game = newGame("");
-    showError(errorMessage(err instanceof ApiError ? err.code : "network"));
+    const code = err instanceof ApiError ? err.code : "network";
+    const archive = picked.error || picked.archive;
+    showError((archive && ARCHIVE_MESSAGES[code]) || errorMessage(code));
     return;
   }
   render();
   if (game.rows.length > 0) {
     announce(
       isOver(game)
-        ? `${endingHeadline(game)}. You already played today.`
+        ? `${endingHeadline(game)}. You already played ${day.archive ? "this day" : "today"}.`
         : `Restored ${game.rows.length} earlier guess${game.rows.length === 1 ? "" : "es"}.`,
     );
   }

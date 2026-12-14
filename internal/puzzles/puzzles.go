@@ -30,6 +30,8 @@ import (
 	"io/fs"
 	"path"
 	"regexp"
+	"sort"
+	"strings"
 	"time"
 )
 
@@ -129,4 +131,30 @@ func (l *Loader) ForDate(game, date string) (json.RawMessage, error) {
 		return nil, ErrMalformed
 	}
 	return json.RawMessage(b), nil
+}
+
+// Dates returns the dates (YYYY-MM-DD, oldest first) that have a puzzle file
+// for game, including future ones: callers decide what may be shown. Names
+// that are not a valid date plus ".json" are skipped. A game with no folder
+// has no dates. It returns ErrInvalidGame for a bad name.
+func (l *Loader) Dates(game string) ([]string, error) {
+	if !gameRE.MatchString(game) {
+		return nil, ErrInvalidGame
+	}
+	entries, err := fs.ReadDir(l.fsys, game)
+	if err != nil {
+		if errors.Is(err, fs.ErrNotExist) {
+			return nil, nil
+		}
+		return nil, fmt.Errorf("puzzles: list puzzle files: %w", err)
+	}
+	var dates []string
+	for _, e := range entries {
+		date, ok := strings.CutSuffix(e.Name(), ".json")
+		if ok && e.Type().IsRegular() && ValidDate(date) {
+			dates = append(dates, date)
+		}
+	}
+	sort.Strings(dates)
+	return dates, nil
 }

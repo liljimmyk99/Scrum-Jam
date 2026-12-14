@@ -48,6 +48,7 @@ func TestStaticRoutes(t *testing.T) {
 		{"HEAD", "/", 200, html, ""},
 		{"GET", "/index.html", 301, "", ""},
 		{"GET", "/room.html", 200, html, ""},
+		{"GET", "/archive.html", 200, html, "Past puzzles"},
 		{"GET", "/css/theme.css", 200, "text/css", ""},
 		{"GET", "/r/ABCDEF", 200, html, ""},
 		{"GET", "/healthz", 200, "text/plain", "ok"},

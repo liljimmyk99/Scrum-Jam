@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Past puzzles · Scrum Jam</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;600;700&amp;family=Geist+Mono:wght@400;700&amp;display=swap"
+    />
+    <link rel="stylesheet" href="/css/theme.css" />
+    <link rel="stylesheet" href="/css/game.css" />
+    <link rel="stylesheet" href="/css/chrome.css" />
+    <link rel="stylesheet" href="/css/archive.css" />
+    <script type="module" src="/js/archive.js"></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="site-wrap site-bar">
+        <div class="row">
+          <a class="site-link" href="/">&larr; All games</a>
+          <h1 class="archive-title">Past puzzles</h1>
+        </div>
+      </div>
+    </header>
+
+    <main class="site-wrap archive-page">
+      <p class="text-muted archive-lead">
+        Missed a day? Every earlier daily puzzle is still here. Your progress on each day is kept separately, so playing
+        an old one never touches today's.
+      </p>
+      <p id="archive-status" role="status">Loading past puzzles…</p>
+      <noscript><p>Scrum Jam needs JavaScript.</p></noscript>
+      <ul class="archive-grid" id="archive-grid"></ul>
+    </main>
+  </body>
+</html>
