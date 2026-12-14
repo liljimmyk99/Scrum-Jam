@@ -3,7 +3,7 @@
 //
 // The host picks the daily game, the day (today or a past day, as the archive
 // allows) and the time limit. Every action goes to the server, which checks it
-// with the daily game's own rules (see Adapter) and keeps each player's
+// with the daily game's own rules (see daily.Adapter) and keeps each player's
 // history, so the answer reaches a player only once they have finished, and
 // everyone at the reveal. The others only ever see each player's status,
 // number of moves and time.
@@ -15,12 +15,11 @@ package race
 import (
 	"cmp"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"slices"
 	"time"
 
-	"github.com/liljimmyk99/Scrum-Jam/internal/puzzles"
+	"github.com/liljimmyk99/Scrum-Jam/internal/games/daily"
 	"github.com/liljimmyk99/Scrum-Jam/internal/rooms"
 )
 
@@ -38,46 +37,43 @@ const (
 // Minutes are the time limits the host may pick.
 var Minutes = []int{3, 5, 10}
 
-// Option error codes, sent to the host.
+// Status is where a player's race stands.
+type Status = daily.Status
+
+// The statuses.
 const (
-	ErrInvalidOptions = rooms.Error("invalid_options")
-	ErrNoPuzzle       = rooms.Error("no_puzzle") // none for that game and day, or a future day
+	Playing = daily.Playing
+	Solved  = daily.Solved
+	Failed  = daily.Failed
 )
 
-// Puzzles is where the puzzle files come from (*puzzles.Loader).
-type Puzzles interface {
-	ForDate(game, date string) (json.RawMessage, error)
-}
+// Option error codes, sent to the host.
+const (
+	ErrInvalidOptions = daily.ErrInvalidOptions
+	ErrNoPuzzle       = daily.ErrNoPuzzle
+)
 
 // Game implements rooms.Configured.
 type Game struct {
-	puzzles  Puzzles
+	puzzles  daily.Puzzles
 	today    func() string // YYYY-MM-DD in the server's time zone
-	adapters []Adapter
+	adapters []daily.Adapter
 }
 
 // New returns the race game over the puzzles; today says which day it is.
-func New(p Puzzles, today func() string) *Game {
-	return &Game{puzzles: p, today: today, adapters: Adapters()}
-}
-
-type choice struct {
-	Slug  string `json:"slug"`
-	Title string `json:"title"`
+func New(p daily.Puzzles, today func() string) *Game {
+	return &Game{puzzles: p, today: today, adapters: daily.Adapters()}
 }
 
 type setup struct {
-	Games          []choice `json:"games"`
-	Minutes        []int    `json:"minutes"`
-	DefaultMinutes int      `json:"defaultMinutes"`
+	Games          []daily.Choice `json:"games"`
+	Minutes        []int          `json:"minutes"`
+	DefaultMinutes int            `json:"defaultMinutes"`
 }
 
 // Info implements rooms.Game.
 func (g *Game) Info() rooms.Info {
-	s := setup{Minutes: Minutes, DefaultMinutes: DefaultMinutes}
-	for _, a := range g.adapters {
-		s.Games = append(s.Games, choice{a.Slug(), a.Title()})
-	}
+	s := setup{Games: daily.Choices(g.adapters), Minutes: Minutes, DefaultMinutes: DefaultMinutes}
 	return rooms.Info{
 		Slug:  Slug,
 		Title: "Race",
@@ -109,46 +105,23 @@ func (g *Game) NewRound(players []rooms.Player, env rooms.Env) (rooms.Round, err
 // {"game":slug,"date":"YYYY-MM-DD","minutes":n}; each may be left out for the
 // default (the first game, today, DefaultMinutes).
 func (g *Game) NewConfiguredRound(players []rooms.Player, env rooms.Env, raw json.RawMessage) (rooms.Round, error) {
-	o := options{Game: g.adapters[0].Slug(), Minutes: DefaultMinutes}
+	o := options{Minutes: DefaultMinutes}
 	if len(raw) > 0 {
 		if err := rooms.DecodeStrict(raw, &o); err != nil {
 			return nil, ErrInvalidOptions
 		}
 	}
-	i := slices.IndexFunc(g.adapters, func(a Adapter) bool { return a.Slug() == o.Game })
-	if i < 0 || !slices.Contains(Minutes, o.Minutes) {
+	if !slices.Contains(Minutes, o.Minutes) {
 		return nil, ErrInvalidOptions
 	}
-	today := g.today()
-	if o.Date == "" {
-		o.Date = today
-	}
-	if !puzzles.ValidDate(o.Date) {
-		return nil, ErrInvalidOptions
-	}
-	if o.Date > today { // ISO dates compare as strings; never a future answer
-		return nil, ErrNoPuzzle
-	}
-	a := g.adapters[i]
-	puzzle, err := g.puzzles.ForDate(a.Slug(), o.Date)
-	if errors.Is(err, puzzles.ErrNotFound) {
-		return nil, ErrNoPuzzle
-	}
-	if err != nil {
-		return nil, err
-	}
-	board, err := a.Board(puzzle)
-	if err != nil {
-		return nil, err
-	}
-	answer, err := a.Answer(puzzle)
+	p, err := daily.Pick(g.adapters, g.puzzles, g.today(), o.Game, o.Date)
 	if err != nil {
 		return nil, err
 	}
 	now := env.Now()
 	limit := time.Duration(o.Minutes) * time.Minute
 	r := &round{
-		adapter: a, puzzle: puzzle, date: o.Date, today: o.Date == today, board: board, answer: answer,
+		adapter: p.Adapter, puzzle: p.Puzzle, date: p.Date, today: p.Today, board: p.Board, answer: p.Answer,
 		players: players, env: env, started: now, limit: limit, deadline: now.Add(limit),
 		racers: map[string]*racer{},
 	}
@@ -166,7 +139,7 @@ type racer struct {
 }
 
 type round struct {
-	adapter  Adapter
+	adapter  daily.Adapter
 	puzzle   json.RawMessage // never sent
 	date     string
 	today    bool // date was today when the race started
@@ -190,7 +163,7 @@ func (r *round) Move(id string, move json.RawMessage) error {
 	if err := rooms.DecodeStrict(move, &m); err != nil || len(m.Action) == 0 {
 		return rooms.ErrInvalidMove
 	}
-	action, err := compact(m.Action)
+	action, err := daily.Compact(m.Action)
 	if err != nil {
 		return rooms.ErrInvalidMove
 	}
@@ -210,10 +183,7 @@ func (r *round) Move(id string, move json.RawMessage) error {
 	if err != nil {
 		return err
 	}
-	if played.Kept != nil {
-		action = played.Kept
-	}
-	me.actions = append(me.actions, action)
+	me.actions = append(me.actions, played.Kept)
 	me.reply, me.status = reply, played.Status
 	if me.status != Playing {
 		me.took = now.Sub(r.started)

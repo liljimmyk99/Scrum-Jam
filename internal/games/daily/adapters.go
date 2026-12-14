@@ -1,10 +1,15 @@
-package race
+// Package daily lets the room modes (race, vote) play the daily puzzle games:
+// an Adapter per game checks each action with the game's own Go rules while
+// the history stays on the server, and Pick chooses the puzzle the host asked
+// for, never a future one.
+package daily
 
 import (
 	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/liljimmyk99/Scrum-Jam/internal/games"
@@ -14,7 +19,7 @@ import (
 	"github.com/liljimmyk99/Scrum-Jam/internal/rooms"
 )
 
-// Status is where one player's race stands.
+// Status is where a board stands: one player's in a race, the team's in a vote.
 type Status string
 
 // The statuses.
@@ -30,11 +35,12 @@ type Played struct {
 	// get it; it may hold the answer once Status is not Playing.
 	Reply  any
 	Status Status
-	// Kept is the action as it joins the history; nil keeps it as sent.
+	// Kept is the action as it joins the history, in one form: the same
+	// move, however it was written, gives the same bytes.
 	Kept json.RawMessage
 }
 
-// Adapter makes one daily game raceable. Every check is the game's own; an
+// Adapter makes one daily game playable in a room. Every check is the game's own; an
 // adapter only keeps the player's history on the server instead of in the
 // browser.
 type Adapter interface {
@@ -51,7 +57,7 @@ type Adapter interface {
 	Answer(raw json.RawMessage) ([]string, error)
 }
 
-// Adapters returns the raceable games, the default first.
+// Adapters returns the games the room modes offer, the default first.
 func Adapters() []Adapter {
 	return []Adapter{
 		guessTheWord{},
@@ -66,7 +72,7 @@ func Adapters() []Adapter {
 			},
 		},
 		replay{
-			game: mustLookup(groupthewords.Name), field: "guesses",
+			game: mustLookup(groupthewords.Name), field: "guesses", canon: sortedWords,
 			answer: func(raw json.RawMessage) ([]string, error) {
 				var p struct{ Groups []groupthewords.Group }
 				if err := json.Unmarshal(raw, &p); err != nil || len(p.Groups) == 0 {
@@ -82,12 +88,12 @@ func Adapters() []Adapter {
 	}
 }
 
-var errBadPuzzle = errors.New("race: bad puzzle file")
+var errBadPuzzle = errors.New("daily: bad puzzle file")
 
 func mustLookup(slug string) games.Game {
 	g, ok := games.Lookup(slug)
 	if !ok {
-		panic("race: game not registered: " + slug)
+		panic("daily: game not registered: " + slug)
 	}
 	return g
 }
@@ -99,6 +105,19 @@ type replay struct {
 	game   games.Game
 	field  string
 	answer func(json.RawMessage) ([]string, error)
+	// canon, if set, is the action as it is kept, so that two ways of
+	// writing the same move are one (a vote tallies them together).
+	canon func(json.RawMessage) (json.RawMessage, error)
+}
+
+// sortedWords is a Group the Words pick with its words in order.
+func sortedWords(action json.RawMessage) (json.RawMessage, error) {
+	var words []string
+	if err := rooms.DecodeStrict(action, &words); err != nil {
+		return nil, rooms.ErrInvalidMove
+	}
+	slices.Sort(words)
+	return json.Marshal(words)
 }
 
 func (a replay) Slug() string                           { return a.game.Name() }
@@ -113,6 +132,12 @@ func (a replay) Answer(raw json.RawMessage) ([]string, error) {
 }
 
 func (a replay) Play(raw json.RawMessage, history []json.RawMessage, action json.RawMessage) (Played, error) {
+	if a.canon != nil {
+		var err error
+		if action, err = a.canon(action); err != nil {
+			return Played{}, err
+		}
+	}
 	actions := append(append([]json.RawMessage{}, history...), action)
 	body, err := json.Marshal(map[string][]json.RawMessage{a.field: actions})
 	if err != nil {
@@ -136,9 +161,9 @@ func (a replay) Play(raw json.RawMessage, history []json.RawMessage, action json
 	}
 	status, ok := map[string]Status{"playing": Playing, "won": Solved, "lost": Failed}[head.Status]
 	if !ok {
-		return Played{}, fmt.Errorf("race: %s: unknown status", a.game.Name())
+		return Played{}, fmt.Errorf("daily: %s: unknown status", a.game.Name())
 	}
-	return Played{Reply: json.RawMessage(b), Status: status}, nil
+	return Played{Reply: json.RawMessage(b), Status: status, Kept: action}, nil
 }
 
 // guessTheWord adapts Guess the Word, which predates games.Game: its rules
@@ -220,8 +245,8 @@ func (guessTheWord) Play(raw json.RawMessage, history []json.RawMessage, action 
 	return out, nil
 }
 
-// compact is action without insignificant spaces, as it is kept.
-func compact(action json.RawMessage) (json.RawMessage, error) {
+// Compact is action without insignificant spaces, as it is kept.
+func Compact(action json.RawMessage) (json.RawMessage, error) {
 	var b bytes.Buffer
 	if err := json.Compact(&b, action); err != nil {
 		return nil, err

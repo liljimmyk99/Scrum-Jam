@@ -1,0 +1,53 @@
+/* Team vote. The boards are in daily.css. Uses only variables from theme.css. */
+.vote {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-5);
+}
+
+.vote-main {
+  flex: 999 1 24rem;
+  min-width: 0;
+}
+
+.vote-side {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
+.vote-clock {
+  color: var(--color-orange);
+}
+
+.vote-options > * + *,
+.vote-who > * + * {
+  margin-top: var(--space-3);
+}
+
+.vote-option > * + * {
+  margin-top: var(--space-1);
+}
+
+.vote-guess {
+  overflow-wrap: anywhere;
+}
+
+.vote-voters {
+  font-size: var(--text-sm);
+}
+
+.vote-person {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.vote-option {
+  --room-bar: var(--color-blue);
+}
+
+.vote-option:first-child {
+  --room-bar: var(--color-green);
+}

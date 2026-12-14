@@ -1,11 +1,11 @@
 // Race mode: the same daily puzzle for everyone, on their own screen, with a
 // live leaderboard (internal/games/race). The host's choices are made in the
-// lobby through setup(); the boards are in race-boards.js.
-import { request } from "../shared/api.js";
+// lobby through setup(); the boards are in daily-boards.js, shared with Team vote.
 import { el } from "../shared/widgets.js";
 import { countdown, loadStyle, nameOf, playerChip, setText } from "./common.js";
-import { makeBoard } from "./race-boards.js";
-import { dayChoices, defaultOptions, finishNews, minutesLabel, puzzleLabel, standingText, statusLine } from "./race-logic.js";
+import { hostChoices, makeBoard } from "./daily-boards.js";
+import { puzzleLabel } from "./daily-logic.js";
+import { defaultOptions, finishNews, minutesLabel, standingText, statusLine } from "./race-logic.js";
 
 export const messages = {
   invalid_options: "Pick a game, a day and a time limit from the lists.",
@@ -19,26 +19,6 @@ export const messages = {
   game_over: "You have already finished.",
 };
 
-function select(labelText, id) {
-  const wrap = el("div", "stack race-choice");
-  const label = el("label", "", labelText);
-  label.htmlFor = id;
-  const box = el("select", "field");
-  box.id = id;
-  wrap.append(label, box);
-  return { wrap, box };
-}
-
-function fill(box, choices, value) {
-  box.textContent = "";
-  for (const c of choices) {
-    const option = el("option", "", c.label);
-    option.value = c.value;
-    box.appendChild(option);
-  }
-  box.value = choices.some((c) => c.value === value) ? value : choices[0]?.value ?? "";
-}
-
 /**
  * The host's choices in the lobby. `info` is the game info's setup. Returns
  * {options()}, what start sends.
@@ -46,28 +26,9 @@ function fill(box, choices, value) {
 export function setup(container, info) {
   loadStyle("race");
   const chosen = defaultOptions(info);
-  const game = select("Daily game", "race-game");
-  const day = select("Puzzle", "race-day");
-  const minutes = select("Time limit", "race-minutes");
-  const note = el("p", "text-muted", "Past days come from the archive. The answer is shown to everyone at the end.");
-  container.append(game.wrap, day.wrap, minutes.wrap, note);
-
-  fill(game.box, info.games.map((g) => ({ value: g.slug, label: g.title })), chosen.game);
-  fill(minutes.box, info.minutes.map((m) => ({ value: String(m), label: minutesLabel(m) })), String(chosen.minutes));
-  let archive = null;
-  const days = () => fill(day.box, dayChoices(archive, game.box.value), day.box.value);
-  days();
-  game.box.addEventListener("change", days);
-  request("/api/archive")
-    .then((body) => {
-      archive = body;
-      days();
-    })
-    .catch(() => {}); // today only
-
-  return {
-    options: () => ({ game: game.box.value, date: day.box.value, minutes: Number(minutes.box.value) }),
-  };
+  const times = info.minutes.map((m) => ({ value: String(m), label: minutesLabel(m) }));
+  const pick = hostChoices(container, info, { prefix: "race", timeLabel: "Time limit", times, time: chosen.minutes });
+  return { options: () => ({ game: pick.game(), date: pick.date(), minutes: pick.time() }) };
 }
 
 export function mount(container, { move, announce }) {
@@ -106,7 +67,8 @@ export function mount(container, { move, announce }) {
       setText(label, puzzleLabel(view));
       timer.set(view.over ? 0 : view.secondsLeft);
       setText(status, statusLine(view, state.you.id));
-      board?.update(view.you, view.over);
+      const playing = Boolean(view.you) && !view.over && view.you.status === "playing";
+      board?.update(view.you, { player: Boolean(view.you), open: playing });
 
       answer.hidden = !view.answer;
       answerList.textContent = "";

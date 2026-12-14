@@ -11,6 +11,7 @@ import (
 	"github.com/coder/websocket"
 
 	"github.com/liljimmyk99/Scrum-Jam/internal/games/race"
+	"github.com/liljimmyk99/Scrum-Jam/internal/games/vote"
 	"github.com/liljimmyk99/Scrum-Jam/internal/ratelimit"
 	"github.com/liljimmyk99/Scrum-Jam/internal/rooms"
 	"github.com/liljimmyk99/Scrum-Jam/internal/rooms/demo"
@@ -93,9 +94,8 @@ func (s *Server) startRooms() {
 		games = append(games, demo.Game{})
 	}
 	if s.puzzles != nil {
-		games = append(games, race.New(s.puzzles, func() string {
-			return s.now().In(s.cfg.Location).Format(time.DateOnly)
-		}))
+		today := func() string { return s.now().In(s.cfg.Location).Format(time.DateOnly) }
+		games = append(games, race.New(s.puzzles, today), vote.New(s.puzzles, today))
 	}
 	s.hub = rooms.New(rooms.Options{Games: games, Now: s.now, Log: s.log})
 	s.createLimiter = ratelimit.New(s.createLimit.perMinute, s.createLimit.burst, s.now)
