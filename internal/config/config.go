@@ -29,7 +29,14 @@ type Config struct {
 	// RoomsDemo is ROOMS_DEMO=1: offer the test room game (tap the button);
 	// default off.
 	RoomsDemo bool
+	// AuthorToken is AUTHOR_TOKEN, the shared secret for the puzzle authoring
+	// page and its APIs; default empty (authoring off, its routes 404). It
+	// needs PUZZLES_DIR, the only place puzzles are written.
+	AuthorToken string
 }
+
+// minAuthorToken is the shortest AUTHOR_TOKEN accepted.
+const minAuthorToken = 24
 
 // FromEnv builds a Config from getenv (os.Getenv in production).
 func FromEnv(getenv func(string) string) (Config, error) {
@@ -69,5 +76,24 @@ func FromEnv(getenv func(string) string) (Config, error) {
 	if demo != "" && demo != "0" && demo != "1" {
 		return Config{}, fmt.Errorf("ROOMS_DEMO must be 0 or 1")
 	}
-	return Config{RoomsDemo: demo == "1", Host: host, Port: port, Location: loc, PuzzlesDir: getenv("PUZZLES_DIR"), TrustCloudflare: trust == "1", TrustedProxy: proxy}, nil
+	token := getenv("AUTHOR_TOKEN")
+	if token != "" {
+		if len(token) < minAuthorToken || len(token) > 256 || !printable(token) {
+			return Config{}, fmt.Errorf("AUTHOR_TOKEN must be 24-256 printable ASCII characters without spaces")
+		}
+		if getenv("PUZZLES_DIR") == "" {
+			return Config{}, fmt.Errorf("AUTHOR_TOKEN needs PUZZLES_DIR")
+		}
+	}
+	return Config{AuthorToken: token, RoomsDemo: demo == "1", Host: host, Port: port, Location: loc, PuzzlesDir: getenv("PUZZLES_DIR"), TrustCloudflare: trust == "1", TrustedProxy: proxy}, nil
+}
+
+// printable reports whether s is all visible ASCII (no spaces or controls).
+func printable(s string) bool {
+	for i := 0; i < len(s); i++ {
+		if s[i] <= ' ' || s[i] > '~' {
+			return false
+		}
+	}
+	return true
 }

@@ -200,3 +200,16 @@ func TestShippedPuzzles(t *testing.T) {
 		}
 	}
 }
+
+func TestWords(t *testing.T) {
+	raw := json.RawMessage(`{"rows":["#OPTS","FLARE","LINEN","EVENT","WELD#"],"across":{"1":"a","5":"b","6":"c","7":"d","8":"e"},"down":{"1":"a","2":"b","3":"c","4":"d","5":"e"}}`)
+	words, err := game{}.Words(raw)
+	want := []string{"OPTS", "FLARE", "LINEN", "EVENT", "WELD", "OLIVE", "PANEL", "TREND", "SENT", "FLEW"}
+	if err != nil || !slices.Equal(words, want) {
+		t.Fatalf("got %v, %v", words, err)
+	}
+	if _, err := (game{}).Words(json.RawMessage(`{}`)); err == nil {
+		t.Fatal("bad puzzle: expected error")
+	}
+	var _ games.Worded = game{}
+}

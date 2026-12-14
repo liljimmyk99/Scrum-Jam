@@ -27,6 +27,13 @@ func main() {
 		os.Exit(1)
 	}
 
+	if cfg.AuthorToken != "" {
+		// Authoring writes into PUZZLES_DIR, so it must be there at start.
+		if info, err := os.Stat(cfg.PuzzlesDir); err != nil || !info.IsDir() {
+			log.Error("config", "errType", "puzzles_dir_missing")
+			os.Exit(1)
+		}
+	}
 	var puzzleFS fs.FS = puzzlefiles.Files
 	if cfg.PuzzlesDir != "" {
 		puzzleFS = os.DirFS(cfg.PuzzlesDir)
@@ -57,7 +64,7 @@ func main() {
 		}
 	}()
 
-	log.Info("listening", "host", cfg.Host, "port", cfg.Port, "tz", cfg.Location.String(), "trustCloudflare", cfg.TrustCloudflare)
+	log.Info("listening", "host", cfg.Host, "port", cfg.Port, "tz", cfg.Location.String(), "trustCloudflare", cfg.TrustCloudflare, "authoring", cfg.AuthorToken != "")
 	if err := httpSrv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		log.Error("serve", "errType", "listen")
 		os.Exit(1)

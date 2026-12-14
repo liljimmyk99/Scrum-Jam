@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Puzzle authoring · Scrum Jam</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;600;700&amp;family=Geist+Mono:wght@400;700&amp;display=swap"
+    />
+    <link rel="stylesheet" href="/css/theme.css" />
+    <link rel="stylesheet" href="/css/game.css" />
+    <link rel="stylesheet" href="/css/chrome.css" />
+    <link rel="stylesheet" href="/css/author.css" />
+    <script type="module" src="/js/author.js"></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="site-wrap site-bar">
+        <div class="row">
+          <a class="site-link" href="/">&larr; All games</a>
+          <h1 class="author-title">Puzzle authoring</h1>
+        </div>
+        <button class="btn" id="author-lock" type="button" hidden>Lock</button>
+      </div>
+    </header>
+
+    <main class="site-wrap author-page">
+      <noscript><p>Puzzle authoring needs JavaScript.</p></noscript>
+
+      <form class="card stack author-unlock" id="author-unlock" novalidate>
+        <h2>Unlock</h2>
+        <p class="text-muted">
+          Enter the author token (the server's <code>AUTHOR_TOKEN</code>). It is kept in this tab only and forgotten when
+          the tab closes.
+        </p>
+        <label class="author-label" for="author-token">Author token</label>
+        <div class="row">
+          <input class="field" id="author-token" type="password" autocomplete="off" spellcheck="false" required />
+          <button class="btn btn-primary" type="submit">Unlock</button>
+        </div>
+        <p id="author-unlock-status" role="status"></p>
+      </form>
+
+      <div class="author-work" id="author-work" hidden>
+        <section class="card stack author-calendar" aria-labelledby="author-cal-title">
+          <div class="author-games" id="author-games" role="group" aria-label="Game"></div>
+          <div class="author-month">
+            <button class="btn" id="author-prev" type="button" aria-label="Previous month">&larr;</button>
+            <h2 id="author-cal-title" aria-live="polite"></h2>
+            <button class="btn" id="author-next" type="button" aria-label="Next month">&rarr;</button>
+          </div>
+          <table class="author-grid">
+            <thead>
+              <tr>
+                <th scope="col" abbr="Sunday">S</th>
+                <th scope="col" abbr="Monday">M</th>
+                <th scope="col" abbr="Tuesday">T</th>
+                <th scope="col" abbr="Wednesday">W</th>
+                <th scope="col" abbr="Thursday">T</th>
+                <th scope="col" abbr="Friday">F</th>
+                <th scope="col" abbr="Saturday">S</th>
+              </tr>
+            </thead>
+            <tbody id="author-days"></tbody>
+          </table>
+          <p class="text-muted author-legend">
+            <span class="author-key author-key-queued"></span> queued
+            <span class="author-key author-key-open"></span> open
+          </p>
+          <p class="text-muted" id="author-summary"></p>
+        </section>
+
+        <form class="card stack author-editor" id="author-editor" novalidate>
+          <h2 id="author-editor-title" tabindex="-1">Pick a day</h2>
+          <p class="text-muted" id="author-editor-note">Choose today or a later day on the calendar.</p>
+          <div class="stack" id="author-fields"></div>
+          <ul class="author-errors" id="author-errors" role="alert"></ul>
+          <label class="author-check" id="author-replace-row" hidden>
+            <input type="checkbox" id="author-replace" />
+            Replace the puzzle already queued for this day
+          </label>
+          <div class="row">
+            <button class="btn btn-primary" id="author-save" type="submit" disabled>Save puzzle</button>
+          </div>
+          <p id="author-save-status" role="status"></p>
+        </form>
+      </div>
+    </main>
+  </body>
+</html>

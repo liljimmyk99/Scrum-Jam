@@ -70,6 +70,18 @@ Turn it off afterwards (this also drops open rooms). Until then it stays on, res
 docker compose up -d
 ```
 
+## Puzzle authoring (optional)
+
+The authoring page (`/author.html`) writes hand-written puzzles for Group the Words, Crack the Brackets, Find the Theme and Mini Crossword. It is off unless `AUTHOR_TOKEN` is set, and it needs `PUZZLES_DIR`, because the image's own copy is read-only. With `PUZZLES_DIR` set, **all** puzzles are read from that folder, so it must hold the full set. On the server, give the container a writable copy owned by its user (65532) and keep the token in `.env` (never in `compose.yaml`):
+
+```bash
+sudo mkdir -p /srv/scrumjam/puzzles && sudo cp -R puzzles/* /srv/scrumjam/puzzles/ && sudo chown -R 65532:65532 /srv/scrumjam/puzzles
+echo "AUTHOR_TOKEN=$(openssl rand -base64 33 | tr -d '/+=')" >> .env
+printf 'services:\n  scrumjam:\n    environment:\n      PUZZLES_DIR: /puzzles\n      AUTHOR_TOKEN: ${AUTHOR_TOKEN}\n    volumes:\n      - /srv/scrumjam/puzzles:/puzzles\n' | docker compose -f compose.yaml -f - up -d
+```
+
+Open `/author.html`, paste the token (it stays in that browser tab only), pick a game and a day. Saved puzzles are live at once, no restart. Puzzles generated later with `make genpuzzles` must be written into the same folder (`-out /srv/scrumjam/puzzles`), and puzzles written on the page should be copied back into the repo now and then (they are not in git). To turn authoring off, run `docker compose up -d` without the override; the page and its API then answer 404.
+
 ## Status and logs
 
 ```bash

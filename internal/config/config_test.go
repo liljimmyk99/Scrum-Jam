@@ -9,7 +9,7 @@ func TestDefaults(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c.Host != "" || c.Port != "8080" || c.Location.String() != "America/New_York" || c.PuzzlesDir != "" || c.TrustCloudflare || c.RoomsDemo {
+	if c.Host != "" || c.Port != "8080" || c.Location.String() != "America/New_York" || c.PuzzlesDir != "" || c.TrustCloudflare || c.RoomsDemo || c.AuthorToken != "" {
 		t.Fatalf("got %+v", c)
 	}
 }
@@ -63,5 +63,23 @@ func TestRoomsDemo(t *testing.T) {
 	c, err := FromEnv(env(map[string]string{"ROOMS_DEMO": "1"}))
 	if err != nil || !c.RoomsDemo {
 		t.Fatalf("got %+v, %v", c, err)
+	}
+}
+
+func TestAuthorToken(t *testing.T) {
+	tok := "abcdefghijklmnopqrstuvwx"
+	c, err := FromEnv(env(map[string]string{"AUTHOR_TOKEN": tok, "PUZZLES_DIR": "/srv/puzzles"}))
+	if err != nil || c.AuthorToken != tok {
+		t.Fatalf("got %+v, %v", c, err)
+	}
+	for _, m := range []map[string]string{
+		{"AUTHOR_TOKEN": tok},                                 // no PUZZLES_DIR
+		{"AUTHOR_TOKEN": "short", "PUZZLES_DIR": "/p"},        // too short
+		{"AUTHOR_TOKEN": tok + " x", "PUZZLES_DIR": "/p"},     // space
+		{"AUTHOR_TOKEN": tok + "\u00e9", "PUZZLES_DIR": "/p"}, // not ASCII
+	} {
+		if _, err := FromEnv(env(m)); err == nil {
+			t.Errorf("%q: expected error", m["AUTHOR_TOKEN"])
+		}
 	}
 }
