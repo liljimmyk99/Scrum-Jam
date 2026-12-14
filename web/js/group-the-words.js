@@ -82,6 +82,7 @@ function run() {
       headline: headline(reply),
       share: shareText(TITLE, headline(reply), shareSquares(guesses, reply.groups)),
       focus,
+      result: { solved: reply.status !== "lost", score: Math.max(0, daily.puzzle.mistakes - reply.mistakesLeft) },
     });
   }
 

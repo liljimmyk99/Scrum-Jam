@@ -127,6 +127,7 @@ function run() {
       share: shareText(TITLE, summary(reply, wrong.length), shareLines(reply)),
       detail: answerList(),
       focus,
+      result: { solved: reply.status !== "gave_up", score: wrong.length },
     });
   }
 

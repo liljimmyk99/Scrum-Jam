@@ -219,6 +219,7 @@ function run() {
       headline: summary,
       share: shareText(TITLE, summary, [shareMarks(actions, reply, total)]),
       focus,
+      result: { solved: reply.status === "won", score: reply.hintsUsed },
     });
   }
 

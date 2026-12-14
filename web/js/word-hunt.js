@@ -178,6 +178,8 @@ function run() {
       share: shareText(TITLE, headline(result), shareLines(result)),
       detail: missedList(),
       focus,
+      // No losing in Word Hunt: finding any word counts as solved.
+      result: { solved: result.words > 0, score: result.points },
     });
   }
 

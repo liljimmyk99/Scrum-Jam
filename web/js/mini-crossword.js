@@ -179,7 +179,13 @@ function run() {
       reply.status === "given_up"
         ? el("p", "text-muted", "The answers are in the grid. Dashed squares were filled in for you.")
         : null;
-    shell.showEnding({ headline: title, share: shareText(TITLE, title), detail, focus });
+    shell.showEnding({
+      headline: title,
+      share: shareText(TITLE, title),
+      detail,
+      focus,
+      result: { solved: reply.status === "solved", score: checks },
+    });
   }
 
   async function check(giveUp) {

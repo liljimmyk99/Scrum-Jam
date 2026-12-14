@@ -18,6 +18,7 @@ import {
   nextAttempt,
   typeLetter,
 } from "./gtw-state.js";
+import { recordResult } from "./shared/record.js";
 import { buildKeyboard, onKey, wireCopy, wireHelp, wireTimer, keepFocus } from "./shared/widgets.js";
 
 const $ = (id) => document.getElementById(id);
@@ -179,12 +180,19 @@ async function pressEnter() {
   }
 }
 
-// Hook for later features (ending panel, saving). Called after a scored guess.
+// Team history: sent on finishing and again on restoring a finished game
+// (the server keeps the first; a send that failed gets another try).
+function record() {
+  recordResult("guess-the-word", game.date, { solved: game.status === "won", score: game.rows.length }, $("streak"));
+}
+
+// Called after a scored guess.
 function onGameChanged() {
   if (isOver(game)) {
     announce(endingHeadline(game) + ".");
     renderEnding();
     $("ending-title").focus();
+    record();
   }
 }
 
@@ -232,6 +240,7 @@ async function init() {
     return;
   }
   render();
+  if (isOver(game)) record();
   if (game.rows.length > 0) {
     announce(
       isOver(game)

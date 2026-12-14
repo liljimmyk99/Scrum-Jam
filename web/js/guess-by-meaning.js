@@ -119,6 +119,7 @@ function run() {
       share: shareText(TITLE, title, shareLines(state.guesses)),
       detail: el("p", "", `The word was ${state.answer}.`),
       focus,
+      result: { solved: state.status === "won", score: state.guesses.length },
     });
   }
 

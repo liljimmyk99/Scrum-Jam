@@ -33,6 +33,9 @@ type Config struct {
 	// page and its APIs; default empty (authoring off, its routes 404). It
 	// needs PUZZLES_DIR, the only place puzzles are written.
 	AuthorToken string
+	// DataDir is DATA_DIR, the directory holding the team history database
+	// (scrumjam.db); default empty (history and streaks off).
+	DataDir string
 }
 
 // minAuthorToken is the shortest AUTHOR_TOKEN accepted.
@@ -85,7 +88,7 @@ func FromEnv(getenv func(string) string) (Config, error) {
 			return Config{}, fmt.Errorf("AUTHOR_TOKEN needs PUZZLES_DIR")
 		}
 	}
-	return Config{AuthorToken: token, RoomsDemo: demo == "1", Host: host, Port: port, Location: loc, PuzzlesDir: getenv("PUZZLES_DIR"), TrustCloudflare: trust == "1", TrustedProxy: proxy}, nil
+	return Config{DataDir: getenv("DATA_DIR"), AuthorToken: token, RoomsDemo: demo == "1", Host: host, Port: port, Location: loc, PuzzlesDir: getenv("PUZZLES_DIR"), TrustCloudflare: trust == "1", TrustedProxy: proxy}, nil
 }
 
 // printable reports whether s is all visible ASCII (no spaces or controls).
