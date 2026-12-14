@@ -108,7 +108,7 @@ func (s *Server) Handler() http.Handler {
 		}
 		files.ServeHTTP(w, r)
 	})
-	return secure(mux)
+	return secure(mux, s.cfg.TeamsTab)
 }
 
 // servable reports whether urlPath is a file of the site, or its root (the

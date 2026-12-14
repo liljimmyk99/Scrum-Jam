@@ -1,0 +1,45 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/teams/v1.31/MicrosoftTeams.schema.json",
+  "manifestVersion": "1.31",
+  "version": "1.0.0",
+  "id": "a2d180c5-8005-45ce-bf5d-922522b1a624",
+  "developer": {
+    "name": "Scrum Jam",
+    "websiteUrl": "https://{{HOST}}/",
+    "privacyUrl": "https://{{HOST}}/",
+    "termsOfUseUrl": "https://{{HOST}}/"
+  },
+  "name": {
+    "short": "Scrum Jam",
+    "full": "Scrum Jam: daily team games"
+  },
+  "description": {
+    "short": "Short daily word, logic and room games for your team call.",
+    "full": "Scrum Jam is a set of short daily team games (word, logic and room games) to play together during a team call. One daily puzzle per game, the same for everyone. Open it in a chat, a channel or a meeting side panel, or share the meeting stage."
+  },
+  "icons": {
+    "color": "color.png",
+    "outline": "outline.png"
+  },
+  "accentColor": "#0B1220",
+  "staticTabs": [
+    {
+      "entityId": "scrumjam",
+      "name": "Scrum Jam",
+      "contentUrl": "https://{{HOST}}/",
+      "websiteUrl": "https://{{HOST}}/",
+      "scopes": ["personal"],
+      "context": ["personalTab"]
+    },
+    {
+      "entityId": "scrumjam-shared",
+      "name": "Scrum Jam",
+      "contentUrl": "https://{{HOST}}/",
+      "websiteUrl": "https://{{HOST}}/",
+      "scopes": ["team", "groupChat"],
+      "context": ["channelTab", "privateChatTab", "meetingChatTab", "meetingDetailsTab", "meetingSidePanel", "meetingStage"]
+    }
+  ],
+  "validDomains": ["{{HOST}}"],
+  "showLoadingIndicator": false
+}

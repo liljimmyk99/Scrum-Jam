@@ -23,6 +23,9 @@ services:
       TRUSTED_PROXY: 172.30.83.1
       # Team history and streaks (SQLite); the volume keeps it across rebuilds.
       DATA_DIR: /data
+      # Let Microsoft Teams and Microsoft 365 frame the pages, so the site can
+      # be a Teams tab (deploy/teams/README.md). "0" forbids all framing.
+      TEAMS_TAB: "1"
     volumes:
       - scrumjam-data:/data
     ports:

@@ -36,6 +36,10 @@ type Config struct {
 	// DataDir is DATA_DIR, the directory holding the team history database
 	// (scrumjam.db); default empty (history and streaks off).
 	DataDir string
+	// TeamsTab is TEAMS_TAB=1: let Microsoft Teams and Microsoft 365 hosts
+	// frame the pages (CSP frame-ancestors), so the site can be a Teams tab
+	// (deploy/teams); default off (no framing at all).
+	TeamsTab bool
 }
 
 // minAuthorToken is the shortest AUTHOR_TOKEN accepted.
@@ -79,6 +83,10 @@ func FromEnv(getenv func(string) string) (Config, error) {
 	if demo != "" && demo != "0" && demo != "1" {
 		return Config{}, fmt.Errorf("ROOMS_DEMO must be 0 or 1")
 	}
+	teams := getenv("TEAMS_TAB")
+	if teams != "" && teams != "0" && teams != "1" {
+		return Config{}, fmt.Errorf("TEAMS_TAB must be 0 or 1")
+	}
 	token := getenv("AUTHOR_TOKEN")
 	if token != "" {
 		if len(token) < minAuthorToken || len(token) > 256 || !printable(token) {
@@ -88,7 +96,7 @@ func FromEnv(getenv func(string) string) (Config, error) {
 			return Config{}, fmt.Errorf("AUTHOR_TOKEN needs PUZZLES_DIR")
 		}
 	}
-	return Config{DataDir: getenv("DATA_DIR"), AuthorToken: token, RoomsDemo: demo == "1", Host: host, Port: port, Location: loc, PuzzlesDir: getenv("PUZZLES_DIR"), TrustCloudflare: trust == "1", TrustedProxy: proxy}, nil
+	return Config{TeamsTab: teams == "1", DataDir: getenv("DATA_DIR"), AuthorToken: token, RoomsDemo: demo == "1", Host: host, Port: port, Location: loc, PuzzlesDir: getenv("PUZZLES_DIR"), TrustCloudflare: trust == "1", TrustedProxy: proxy}, nil
 }
 
 // printable reports whether s is all visible ASCII (no spaces or controls).

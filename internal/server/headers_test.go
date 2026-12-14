@@ -8,7 +8,9 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/liljimmyk99/Scrum-Jam/internal/config"
 	"github.com/liljimmyk99/Scrum-Jam/web"
 )
 
@@ -77,6 +79,63 @@ func TestCSPStrict(t *testing.T) {
 	if len(hosts) != 2 {
 		t.Errorf("hosts = %v, want the two Google Fonts hosts", hosts)
 	}
+	if !strings.HasSuffix(contentSecurityPolicy, "frame-ancestors 'none'") {
+		t.Errorf("default CSP must forbid framing: %q", contentSecurityPolicy)
+	}
+}
+
+// teamsHost matches the only frame-ancestors sources allowed with TEAMS_TAB=1:
+// https, and a Microsoft host named in Microsoft's tab requirements.
+var teamsHost = regexp.MustCompile(`^https://(teams\.microsoft\.com|\*\.teams\.microsoft\.com|\*\.cloud\.microsoft|\*\.microsoft365\.com|\*\.office\.com|outlook\.office\.com|outlook\.office365\.com)$`)
+
+func TestTeamsCSP(t *testing.T) {
+	// Only frame-ancestors differs from the default policy.
+	base, ancestors, ok := strings.Cut(teamsContentSecurityPolicy, "frame-ancestors ")
+	if !ok || base+"frame-ancestors 'none'" != contentSecurityPolicy {
+		t.Fatalf("teams CSP differs beyond frame-ancestors: %q", teamsContentSecurityPolicy)
+	}
+	srcs := strings.Fields(ancestors)
+	if len(srcs) == 0 {
+		t.Fatal("no frame-ancestors")
+	}
+	for _, s := range srcs {
+		if !teamsHost.MatchString(s) {
+			t.Errorf("unexpected frame ancestor %q", s)
+		}
+	}
+	for _, bad := range []string{"unsafe-inline", "unsafe-eval", "http:", "'self'", ";"} {
+		if strings.Contains(ancestors, bad) {
+			t.Errorf("frame-ancestors contains %q", bad)
+		}
+	}
+}
+
+func TestTeamsTabHeaders(t *testing.T) {
+	h := New(config.Config{Port: "0", Location: time.UTC, TeamsTab: true, AuthorToken: "abcdefghijklmnopqrstuvwx", PuzzlesDir: t.TempDir()}).Handler()
+	for _, p := range []string{"/", "/r/ABCDEF", "/css/theme.css", "/api/today", "/nope"} {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest("GET", p, nil))
+		if got := rec.Header().Get("Content-Security-Policy"); got != teamsContentSecurityPolicy {
+			t.Errorf("%s: CSP = %q", p, got)
+		}
+		if got := rec.Header().Get("X-Frame-Options"); got != "" {
+			t.Errorf("%s: X-Frame-Options = %q, want none (it cannot name an allowlist)", p, got)
+		}
+		if rec.Header().Get("X-Content-Type-Options") != "nosniff" {
+			t.Errorf("%s: other headers missing", p)
+		}
+	}
+	// The authoring page and its APIs are never framed.
+	for _, p := range []string{"/author.html", "/api/author/queue", "/api/author"} {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest("GET", p, nil))
+		if got := rec.Header().Get("Content-Security-Policy"); got != contentSecurityPolicy {
+			t.Errorf("%s: CSP = %q, want the default", p, got)
+		}
+		if got := rec.Header().Get("X-Frame-Options"); got != "DENY" {
+			t.Errorf("%s: X-Frame-Options = %q", p, got)
+		}
+	}
 }
 
 func TestOversizeBodyRejected(t *testing.T) {
@@ -86,7 +145,7 @@ func TestOversizeBodyRejected(t *testing.T) {
 			return
 		}
 		w.WriteHeader(http.StatusNoContent)
-	}))
+	}), false)
 	post := func(n int) int {
 		rec := httptest.NewRecorder()
 		h.ServeHTTP(rec, httptest.NewRequest("POST", "/api/x", strings.NewReader(strings.Repeat("a", n))))
@@ -123,7 +182,21 @@ var (
 	hrefAttr    = regexp.MustCompile(`(?is)\bhref\s*=\s*("([^"]*)"|'([^']*)'|([^\s>]+))`)
 	relStyle    = regexp.MustCompile(`(?is)\brel\s*=\s*["']?[^"'>]*stylesheet`)
 	externalURL = regexp.MustCompile(`(?i)^(https?:)?//`)
+	anchorTag   = regexp.MustCompile(`(?is)<a\b[^>]*>`)
+	targetBlank = regexp.MustCompile(`(?is)\btarget\s*=\s*["']?_blank\b`)
+	relNoopener = regexp.MustCompile(`(?is)\brel\s*=\s*["'][^"']*\bnoopener\b`)
 )
+
+// externalLinkOK reports whether an <a> tag to another site opens outside the
+// page: inside a Teams tab a link must not replace the tab with a site Teams
+// does not know, and the new window must not get a handle on ours.
+func externalLinkOK(tag string) bool {
+	u, ok := attrValue(hrefAttr, tag)
+	if !ok || !externalURL.MatchString(u) {
+		return true
+	}
+	return targetBlank.MatchString(tag) && relNoopener.MatchString(tag)
+}
 
 func attrValue(re *regexp.Regexp, s string) (string, bool) {
 	m := re.FindStringSubmatch(s)
@@ -183,6 +256,11 @@ func TestFrontEndHasNoUnsafePatterns(t *testing.T) {
 		if onAttr.MatchString(src) {
 			t.Errorf("%s: inline on*= event handler", p)
 		}
+		for _, a := range anchorTag.FindAllString(src, -1) {
+			if !externalLinkOK(a) {
+				t.Errorf("%s: external link without target=_blank rel=noopener: %s", p, a)
+			}
+		}
 		for _, l := range linkTag.FindAllString(src, -1) {
 			u, ok := attrValue(hrefAttr, l)
 			if !ok || !externalURL.MatchString(u) {
@@ -219,6 +297,17 @@ func TestScanFlagsBadHTML(t *testing.T) {
 		flagged = flagged || styleBlock.MatchString(s) || styleAttr.MatchString(s) || onAttr.MatchString(s)
 		if !flagged {
 			t.Errorf("not flagged: %s", s)
+		}
+	}
+	for tag, want := range map[string]bool{
+		`<a href="/archive.html">`:                                     true,
+		`<a href="https://example.com/">`:                              false,
+		`<a href="https://example.com/" target="_blank">`:              false,
+		`<a href="//example.com/" target="_blank" rel="noopener">`:     true,
+		`<a target=_blank rel="noreferrer noopener" href="https://x">`: true,
+	} {
+		if externalLinkOK(tag) != want {
+			t.Errorf("externalLinkOK(%s) != %v", tag, want)
 		}
 	}
 	if allowedExternal("https://evil.example/x.css") || !allowedExternal("https://fonts.googleapis.com/css2?family=X") {

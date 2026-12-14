@@ -98,6 +98,16 @@ docker compose start scrumjam
 
 To change a row, open the copy with `sqlite3`, then copy it back the same way (owned by 65532) before starting.
 
+## Microsoft Teams
+
+`compose.yaml` sets `TEAMS_TAB=1`, which lets Teams and Microsoft 365 frame the site (the CSP's `frame-ancestors`; see `docs/security.md`). The app package is built on any machine with Go, from the repo:
+
+```bash
+make teams HOST=scrumjam.example.com    # bin/scrumjam-teams.zip
+```
+
+Then upload it in Teams as a custom app; [deploy/teams/README.md](../deploy/teams/README.md) has the steps, the admin settings it needs and the known limits. Nothing in the Cloudflare settings below may add an `X-Frame-Options` header (no Transform Rule or Worker sets one), or Teams shows a blank tab. Not using Teams: set `TEAMS_TAB: "0"` and nothing may frame the site.
+
 ## Status and logs
 
 ```bash
@@ -197,6 +207,7 @@ H=scrumjam.example.com
 curl https://$H/healthz                      # ok
 curl -sI http://$H/                          # 301 to https
 curl -sI https://$H/                         # CSP and strict-transport-security; no nel or report-to
+                                             # with TEAMS_TAB=1: frame-ancestors lists the Teams hosts, no x-frame-options
 curl -sI https://$H/js/app.js                # cf-cache-status is BYPASS or DYNAMIC, not HIT or MISS
 # No output from these two: nothing was injected into or rewritten in the pages.
 curl -s -H 'Accept: text/html' -A 'Mozilla/5.0' https://$H/ | diff - web/index.html

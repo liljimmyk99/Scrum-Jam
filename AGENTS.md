@@ -12,7 +12,7 @@ Built from the shared template (`Docker-App-Template`) for its repo hygiene: CI,
 
 ```
 cmd/scrumjam/        main.go: wiring only
-internal/config/     HOST, PORT, TZ, PUZZLES_DIR, TRUST_CLOUDFLARE, TRUSTED_PROXY, ROOMS_DEMO, AUTHOR_TOKEN, DATA_DIR
+internal/config/     HOST, PORT, TZ, PUZZLES_DIR, TRUST_CLOUDFLARE, TRUSTED_PROXY, ROOMS_DEMO, AUTHOR_TOKEN, DATA_DIR, TEAMS_TAB
 internal/server/     the HTTP handler (static files + game APIs)
 internal/puzzles/    daily puzzle file loader
 internal/history/    team results and streaks in SQLite (DATA_DIR/scrumjam.db; schema migrations run on start)
@@ -24,7 +24,7 @@ internal/games/daily/    what the daily-game room modes share: one Adapter per d
 internal/games/race/     Race mode, a room game over the daily games (internal/games/daily); the server adds it when it has puzzles
 internal/games/vote/     Team vote, a room game over the daily games: one shared board, the most voted guess is played each turn; also added with puzzles
 puzzles/<game>/      one JSON file per day: YYYY-MM-DD.json (embedded by puzzles/embed.go)
-tools/               generators (tools/genpuzzles); tools/wscheck (tunnel test server, not part of the app)
+tools/               generators (tools/genpuzzles); tools/wscheck (tunnel test server, not part of the app); tools/teamsapp (Teams package and icons)
 web/                 embedded front end: *.html, css/, js/ (ES modules; shared/ is the common frame, pure logic in *-logic.js and gtw-*.js)
                      hub: index.html (js/home.js) and wheel.html, "Pick for us" (js/wheel.js; #room opens on room games)
                      archive.html, "Past puzzles" (js/archive.js, archive-logic.js; GET /api/archive): any game page
@@ -43,11 +43,12 @@ web/                 embedded front end: *.html, css/, js/ (ES modules; shared/ 
                      rooms/common.js (shared by them), css/rooms/<slug>.css (loaded by the renderer)
 web/test/            node --test unit tests for the pure JS modules (not embedded)
 docs/                security notes, deploy runbook
+deploy/teams/        Microsoft Teams app: manifest.json ({{HOST}} placeholder), icons, sideloading README; make teams HOST=...
 ```
 
 ## 3. Stack
 
-Go standard library `net/http` (no framework), plus `github.com/coder/websocket` for the room sockets and `modernc.org/sqlite` (pure Go, builds with `CGO_ENABLED=0`) for team history; these are the only approved dependencies, ask before adding another; static files from `embed.FS`; vanilla JS modules, no build step. `HOST` (default empty: all interfaces), `PORT` (default 8080) and `TZ` (default America/New_York, decides "today's puzzle"). `PUZZLES_DIR` reads puzzles from disk instead of the embedded copy. `DATA_DIR` (set to `/data`, a named volume, in `compose.yaml`) turns on team history and streaks in `DATA_DIR/scrumjam.db`; unset, they are off and the UI hides them. `ROOMS_DEMO=1` offers the tap-the-button test room game (not set in `compose.yaml`). `AUTHOR_TOKEN` (24+ printable ASCII, needs `PUZZLES_DIR`) turns on the puzzle authoring page and its token-protected APIs, which write puzzle files into `PUZZLES_DIR`; unset, they 404. Rooms live in memory only; a restart drops them. `TRUST_CLOUDFLARE=1` (set in `compose.yaml`) takes the rate-limit client IP from `CF-Connecting-IP` for connections from `TRUSTED_PROXY` (unset: loopback).
+Go standard library `net/http` (no framework), plus `github.com/coder/websocket` for the room sockets and `modernc.org/sqlite` (pure Go, builds with `CGO_ENABLED=0`) for team history; these are the only approved dependencies, ask before adding another; static files from `embed.FS`; vanilla JS modules, no build step. `HOST` (default empty: all interfaces), `PORT` (default 8080) and `TZ` (default America/New_York, decides "today's puzzle"). `PUZZLES_DIR` reads puzzles from disk instead of the embedded copy. `DATA_DIR` (set to `/data`, a named volume, in `compose.yaml`) turns on team history and streaks in `DATA_DIR/scrumjam.db`; unset, they are off and the UI hides them. `ROOMS_DEMO=1` offers the tap-the-button test room game (not set in `compose.yaml`). `AUTHOR_TOKEN` (24+ printable ASCII, needs `PUZZLES_DIR`) turns on the puzzle authoring page and its token-protected APIs, which write puzzle files into `PUZZLES_DIR`; unset, they 404. Rooms live in memory only; a restart drops them. `TRUST_CLOUDFLARE=1` (set in `compose.yaml`) takes the rate-limit client IP from `CF-Connecting-IP` for connections from `TRUSTED_PROXY` (unset: loopback). `TEAMS_TAB=1` (set in `compose.yaml`) lets the Microsoft Teams and Microsoft 365 hosts frame the pages (CSP `frame-ancestors`; the authoring page never), for the Teams app in `deploy/teams`; unset, nothing may frame them. The Teams tab uses no Teams SDK (no third-party scripts).
 
 Deployment (M2): Docker Compose on the Ubuntu Mac mini (`Dockerfile`: one static binary in an empty image), exposed through the Cloudflare Tunnel already running on that server.
 

@@ -9,7 +9,7 @@ func TestDefaults(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c.Host != "" || c.Port != "8080" || c.Location.String() != "America/New_York" || c.PuzzlesDir != "" || c.TrustCloudflare || c.RoomsDemo || c.AuthorToken != "" || c.DataDir != "" {
+	if c.Host != "" || c.Port != "8080" || c.Location.String() != "America/New_York" || c.PuzzlesDir != "" || c.TrustCloudflare || c.RoomsDemo || c.AuthorToken != "" || c.DataDir != "" || c.TeamsTab {
 		t.Fatalf("got %+v", c)
 	}
 }
@@ -40,7 +40,7 @@ func TestTrustCloudflare(t *testing.T) {
 }
 
 func TestInvalid(t *testing.T) {
-	for _, m := range []map[string]string{{"ROOMS_DEMO": "yes"}, {"TRUST_CLOUDFLARE": "true"}, {"TRUST_CLOUDFLARE": " 1"}, {"HOST": "example.com"}, {"HOST": "127.0.0.1:8380"}, {"HOST": "[::1]"}, {"HOST": " 127.0.0.1"}, {"PORT": "abc"}, {"PORT": "0"}, {"PORT": "70000"}, {"TZ": "Nowhere/Land"}} {
+	for _, m := range []map[string]string{{"ROOMS_DEMO": "yes"}, {"TEAMS_TAB": "true"}, {"TRUST_CLOUDFLARE": "true"}, {"TRUST_CLOUDFLARE": " 1"}, {"HOST": "example.com"}, {"HOST": "127.0.0.1:8380"}, {"HOST": "[::1]"}, {"HOST": " 127.0.0.1"}, {"PORT": "abc"}, {"PORT": "0"}, {"PORT": "70000"}, {"TZ": "Nowhere/Land"}} {
 		if _, err := FromEnv(env(m)); err == nil {
 			t.Errorf("%v: expected error", m)
 		}
@@ -63,6 +63,17 @@ func TestRoomsDemo(t *testing.T) {
 	c, err := FromEnv(env(map[string]string{"ROOMS_DEMO": "1"}))
 	if err != nil || !c.RoomsDemo {
 		t.Fatalf("got %+v, %v", c, err)
+	}
+}
+
+func TestTeamsTab(t *testing.T) {
+	c, err := FromEnv(env(map[string]string{"TEAMS_TAB": "1"}))
+	if err != nil || !c.TeamsTab {
+		t.Fatalf("got %+v, %v", c, err)
+	}
+	c, err = FromEnv(env(nil))
+	if err != nil || c.TeamsTab {
+		t.Fatalf("default: got %+v, %v", c, err)
 	}
 }
 
