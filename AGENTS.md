@@ -12,7 +12,7 @@ Built from the shared template (`Docker-App-Template`) for its repo hygiene: CI,
 
 ```
 cmd/scrumjam/        main.go: wiring only
-internal/config/     HOST, PORT, TZ, PUZZLES_DIR, TRUST_CLOUDFLARE, TRUSTED_PROXY, ROOMS_DEMO
+internal/config/     HOST, PORT, TZ, PUZZLES_DIR, TRUST_CLOUDFLARE, TRUSTED_PROXY, ROOMS_DEMO, AUTHOR_TOKEN
 internal/server/     the HTTP handler (static files + game APIs)
 internal/puzzles/    daily puzzle file loader
 internal/rooms/      in-memory multiplayer rooms (no networking); doc.go is the wire protocol and the room game interface; demo/ is a test game
@@ -28,6 +28,8 @@ web/                 embedded front end: *.html, css/, js/ (ES modules; shared/ 
                      hub: index.html, js/home.js, js/hub-logic.js, css/hub.css; css/chrome.css (header, brand, footer, mode toggle),
                      js/shared/mode-toggle.js and catalog.js (both game lists) are for any hub page.
                      The list comes from the API (Title and Blurb), so a new game needs no hub edit
+                     authoring: author.html, js/author.js, js/author-logic.js, css/author.css (served only with AUTHOR_TOKEN;
+                     the APIs are internal/server/author.go)
                      rooms: room.html (also served at /r/{code}), js/room.js, room-logic.js, room-socket.js, room-views/ (one per screen),
                      rooms/<slug>.js (one renderer per room game; the contract is in js/room-views/round.js),
                      rooms/common.js (shared by them), css/rooms/<slug>.css (loaded by the renderer)
@@ -37,7 +39,7 @@ docs/                security notes, deploy runbook
 
 ## 3. Stack
 
-Go standard library `net/http` (no framework), plus `github.com/coder/websocket` for the room sockets (the only dependency; ask before adding another); static files from `embed.FS`; vanilla JS modules, no build step. `HOST` (default empty: all interfaces), `PORT` (default 8080) and `TZ` (default America/New_York, decides "today's puzzle"). `PUZZLES_DIR` reads puzzles from disk instead of the embedded copy. `ROOMS_DEMO=1` offers the tap-the-button test room game (not set in `compose.yaml`). Rooms live in memory only; a restart drops them. `TRUST_CLOUDFLARE=1` (set in `compose.yaml`) takes the rate-limit client IP from `CF-Connecting-IP` for connections from `TRUSTED_PROXY` (unset: loopback).
+Go standard library `net/http` (no framework), plus `github.com/coder/websocket` for the room sockets (the only dependency; ask before adding another); static files from `embed.FS`; vanilla JS modules, no build step. `HOST` (default empty: all interfaces), `PORT` (default 8080) and `TZ` (default America/New_York, decides "today's puzzle"). `PUZZLES_DIR` reads puzzles from disk instead of the embedded copy. `ROOMS_DEMO=1` offers the tap-the-button test room game (not set in `compose.yaml`). `AUTHOR_TOKEN` (24+ printable ASCII, needs `PUZZLES_DIR`) turns on the puzzle authoring page and its token-protected APIs, which write puzzle files into `PUZZLES_DIR`; unset, they 404. Rooms live in memory only; a restart drops them. `TRUST_CLOUDFLARE=1` (set in `compose.yaml`) takes the rate-limit client IP from `CF-Connecting-IP` for connections from `TRUSTED_PROXY` (unset: loopback).
 
 Deployment (M2): Docker Compose on the Ubuntu Mac mini (`Dockerfile`: one static binary in an empty image), exposed through the Cloudflare Tunnel already running on that server.
 

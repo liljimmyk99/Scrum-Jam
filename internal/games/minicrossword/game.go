@@ -172,6 +172,26 @@ func (game) Validate(raw json.RawMessage) error {
 	return err
 }
 
+// Words returns every across and down entry, for the authoring checks.
+func (game) Words(raw json.RawMessage) ([]string, error) {
+	p, err := parse(raw)
+	if err != nil {
+		return nil, err
+	}
+	var out []string
+	for _, e := range p.across {
+		out = append(out, p.rows[e.Row][e.Col:e.Col+e.Len])
+	}
+	for _, e := range p.down {
+		b := make([]byte, e.Len)
+		for i := range b {
+			b[i] = p.rows[e.Row+i][e.Col]
+		}
+		out = append(out, string(b))
+	}
+	return out, nil
+}
+
 func (game) Info(raw json.RawMessage) (any, error) {
 	p, err := parse(raw)
 	if err != nil {

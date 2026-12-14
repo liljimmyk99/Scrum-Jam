@@ -38,6 +38,14 @@ type Game interface {
 	Move(raw json.RawMessage, body []byte) (any, error)
 }
 
+// Worded is implemented by games whose puzzle file holds words that are not
+// plain text in it (a crossword's down entries), so the authoring checks can
+// see every word a player meets.
+type Worded interface {
+	// Words returns those words for a valid puzzle.
+	Words(raw json.RawMessage) ([]string, error)
+}
+
 // Rejected is a move the client should not have sent.
 type Rejected struct{ Code string }
 

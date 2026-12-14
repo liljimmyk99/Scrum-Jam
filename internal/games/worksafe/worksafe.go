@@ -1,5 +1,6 @@
 // Package worksafe is the denylist that word content is checked against in
-// tests. It catches the obvious; puzzles still need a human read.
+// tests and by the puzzle authoring API. It catches the obvious; puzzles
+// still need a human read.
 package worksafe
 
 import "strings"
@@ -22,3 +23,17 @@ func Denied(word string) bool { return denySet[strings.ToUpper(strings.TrimSpace
 
 // Words returns the list.
 func Words() []string { return append([]string(nil), deny...) }
+
+// TextDenied reports whether any run of ASCII letters in s (any case) is on
+// the list, so "Red flag: SLUT!" is caught but "CONSULTANT" is not.
+func TextDenied(s string) bool {
+	words := strings.FieldsFunc(s, func(r rune) bool {
+		return (r < 'A' || r > 'Z') && (r < 'a' || r > 'z')
+	})
+	for _, w := range words {
+		if Denied(w) {
+			return true
+		}
+	}
+	return false
+}

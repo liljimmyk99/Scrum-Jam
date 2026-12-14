@@ -22,6 +22,8 @@ type Server struct {
 	now     func() time.Time
 	puzzles *puzzles.Loader // nil when no puzzle file system was supplied
 	limiter *ratelimit.Limiter
+	// authorLimiter limits the author APIs; nil while authoring is off.
+	authorLimiter *ratelimit.Limiter
 
 	puzzleFS      fs.FS
 	ratePerMinute int
@@ -76,6 +78,7 @@ func (s *Server) Handler() http.Handler {
 	s.registerGuessTheWord(mux)
 	s.registerGames(mux)
 	s.registerRooms(mux)
+	s.registerAuthor(mux)
 	// Any other API path answers in JSON, not with the not-found page.
 	apiNotFound := func(w http.ResponseWriter, _ *http.Request) {
 		writeErr(w, http.StatusNotFound, errNotFound)
@@ -106,6 +109,9 @@ func (s *Server) servable(urlPath string) bool {
 	name := strings.TrimPrefix(path.Clean("/"+urlPath), "/")
 	if name == "" {
 		return true
+	}
+	if name == authorPage && !s.authoring() {
+		return false
 	}
 	// fs.Stat refuses names that fail fs.ValidPath.
 	info, err := fs.Stat(s.site, name)
