@@ -42,6 +42,9 @@ type Info struct {
 	Blurb      string   `json:"blurb"`
 	HowTo      []string `json:"howTo"`
 	MinPlayers int      `json:"minPlayers"` // raised to MinPlayers if lower
+	// Setup is what the host's lobby needs to offer the choices of a
+	// Configured game (its renderer's setup reads it); nil for other games.
+	Setup any `json:"setup,omitempty"`
 }
 
 // Player is one player of a round, identified by seat id.
@@ -75,6 +78,16 @@ type Game interface {
 	Info() Info
 	// NewRound starts a round for players, in join order.
 	NewRound(players []Player, env Env) (Round, error)
+}
+
+// Configured is a Game the host sets up before each round: the lobby sends the
+// host's choices with start, and the hub calls NewConfiguredRound instead of
+// NewRound. options is untrusted (up to 4 KiB, possibly empty for "the
+// defaults"): decode it with DecodeStrict, and refuse what is not offered with
+// an Error, which the host is sent.
+type Configured interface {
+	Game
+	NewConfiguredRound(players []Player, env Env, options json.RawMessage) (Round, error)
 }
 
 // Round is the state of one round. See "Adding a game" in the package doc.

@@ -1,7 +1,7 @@
 // The host's lobby: the link to share, who is in, how the game plays and Start.
 // Built once and then patched, so focus survives each snapshot. Everyone else
 // gets waiting.js.
-import { avatarIndex, initial } from "../room-logic.js";
+import { avatarIndex, initial, isSlug } from "../room-logic.js";
 import { button, el, wireCopy } from "../shared/widgets.js";
 
 /** One row of the player list, shared with the waiting screen. */
@@ -24,8 +24,12 @@ function panel(title) {
   return { node, head };
 }
 
-/** `link` is the room's address; `start()` asks the server to start. */
-export function lobbyView({ link, start }) {
+/**
+ * `link` is the room's address; `start(options)` asks the server to start.
+ * A game whose info has `setup` gets its renderer's setup() here (see
+ * round.js), and start sends what its options() returns.
+ */
+export function lobbyView({ link, start, addMessages }) {
   const node = el("div", "room-columns");
   const main = el("div", "stack room-main");
   const side = el("aside", "stack room-side");
@@ -54,9 +58,28 @@ export function lobbyView({ link, start }) {
   const how = panel("How it plays");
   const steps = el("ol", "room-steps");
   how.node.appendChild(steps);
+  const choices = el("div", "stack");
+  choices.hidden = true;
+  how.node.appendChild(choices);
+  let chooser = null; // the renderer's setup, once loaded
+  let setupFor = "";
+  const loadSetup = async (game) => {
+    setupFor = game.slug;
+    try {
+      if (!isSlug(game.slug)) throw new Error("bad slug");
+      const mod = await import(`../rooms/${game.slug}.js`);
+      addMessages(mod.messages || {});
+      chooser = mod.setup(choices, game.setup);
+      choices.hidden = false;
+    } catch {
+      choices.hidden = false;
+      choices.textContent = "Could not load the choices, so the game's defaults are used.";
+    }
+  };
+
   const startButton = button("Start the round", "btn btn-primary room-wide");
   // The second click of a double click would be refused as out of turn.
-  startButton.addEventListener("click", (event) => event.detail > 1 || start());
+  startButton.addEventListener("click", (event) => event.detail > 1 || start(chooser?.options()));
   const note = el("p", "text-muted room-note");
   how.node.append(startButton, note);
   side.appendChild(how.node);
@@ -76,6 +99,7 @@ export function lobbyView({ link, start }) {
         steps.textContent = "";
         for (const step of state.game.howTo) steps.appendChild(el("li", "", step));
       }
+      if (state.game.setup && setupFor !== state.game.slug) loadSetup(state.game);
       startButton.disabled = !state.canStart;
       note.textContent = `Needs at least ${state.game.minPlayers} players. Only the host can start.`;
     },

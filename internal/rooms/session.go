@@ -23,6 +23,8 @@ type clientMessage struct {
 	Move  json.RawMessage `json:"move"`
 	Name  string          `json:"name"`
 	Game  string          `json:"game"`
+	// Options is the host's choices with start, for a Configured game.
+	Options json.RawMessage `json:"options"`
 }
 
 // AuthToken returns the token of an auth message, the first a client sends.

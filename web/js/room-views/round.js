@@ -6,12 +6,16 @@
 //   export function mount(container, { move, announce }) {
 //     return { update(view, state), destroy() };    // destroy is optional
 //   }
+//   export function setup(container, info) {         // only if the game info
+//     return { options() };                          // has `setup`: the host's
+//   }                                                // choices, in the lobby
 //
 // mount is called once per round, update after every change. `view` is the
 // game's own per-player view; `state` is the whole snapshot (state.you.playing
 // is false for watchers). move(object) sends a move. Patch the DOM in update
 // rather than rebuilding it, so focus and half-typed input survive, and write
-// text with textContent only.
+// text with textContent only. setup is called once in the host's lobby with
+// state.game.setup; start then sends options() as the start message's options.
 import { focusLost, isSlug } from "../room-logic.js";
 import { el } from "../shared/widgets.js";
 

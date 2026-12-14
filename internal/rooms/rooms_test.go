@@ -643,3 +643,54 @@ func TestAdvancerRevealsAndTimesOut(t *testing.T) {
 		t.Fatalf("phase %q after the deadline", st.Phase)
 	}
 }
+
+// setupGame is secretGame with a host choice: options must be {"level":1}.
+type setupGame struct{ secretGame }
+
+func (setupGame) Info() rooms.Info {
+	return rooms.Info{Slug: "setup", Title: "Setup", Setup: map[string]int{"levels": 1}}
+}
+
+func (g setupGame) NewConfiguredRound(p []rooms.Player, env rooms.Env, options json.RawMessage) (rooms.Round, error) {
+	var o struct{ Level int }
+	if options == nil {
+		o.Level = 1
+	} else if err := rooms.DecodeStrict(options, &o); err != nil {
+		return nil, rooms.Error("bad_options")
+	}
+	if o.Level != 1 {
+		return nil, rooms.Error("bad_level")
+	}
+	return g.NewRound(p, env)
+}
+
+func TestStartOptions(t *testing.T) {
+	clk := &clock{t: time.Date(2026, 1, 1, 9, 0, 0, 0, time.UTC)}
+	f := fixture{t, clk, rooms.New(rooms.Options{Games: []rooms.Game{secretGame{}, setupGame{}}, Now: clk.now})}
+	c := f.room("secret", 3)
+	c[0].wantErr(`{"type":"start","options":{"level":1}}`, rooms.ErrInvalidMessage)
+	c[0].send(`{"type":"pick","game":"setup"}`)
+	if !strings.Contains(c[0].raw, `"setup":{"levels":1}`) {
+		t.Errorf("no setup in the game info: %s", c[0].raw)
+	}
+	c[0].wantErr(`{"type":"start","options":{"level":2}}`, "bad_level")
+	c[0].wantErr(`{"type":"start","options":[]}`, "bad_options")
+	if c[0].state.Phase != "lobby" {
+		t.Fatalf("a refused start started: %+v", c[0].state)
+	}
+	c[0].send(`{"type":"start","options":{"level":1}}`)
+	if c[0].state.Phase != "round" {
+		t.Fatalf("not started: %+v", c[0].state)
+	}
+	// Without options the game picks its defaults, and null is no options.
+	for _, msg := range []string{`{"type":"start"}`, `{"type":"start","options":null}`} {
+		for _, x := range c {
+			x.send(`{"type":"move","move":{}}`)
+		}
+		c[0].send(`{"type":"again"}`)
+		c[0].send(msg)
+		if c[0].state.Phase != "round" {
+			t.Fatalf("%s: %+v", msg, c[0].state)
+		}
+	}
+}
