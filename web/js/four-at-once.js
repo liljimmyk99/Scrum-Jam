@@ -139,6 +139,7 @@ function run() {
       share: shareText(TITLE, shareSummary(reply, tries), shareGrid(reply)),
       detail: list,
       focus,
+      result: { solved: reply.status !== "lost", score: guesses.length },
     });
   }
 

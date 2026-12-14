@@ -30,6 +30,7 @@ const (
 	errBadGuess    = "invalid_guess"
 	errNotInList   = "not_in_word_list"
 	errBadAttempt  = "invalid_attempt"
+	errBadResult   = "invalid_result"
 	errRateLimited = "rate_limited"
 	errInternal    = "internal_error"
 )

@@ -82,6 +82,22 @@ printf 'services:\n  scrumjam:\n    environment:\n      PUZZLES_DIR: /puzzles\n 
 
 Open `/author.html`, paste the token (it stays in that browser tab only), pick a game and a day. Saved puzzles are live at once, no restart. Puzzles generated later with `make genpuzzles` must be written into the same folder (`-out /srv/scrumjam/puzzles`), and puzzles written on the page should be copied back into the repo now and then (they are not in git). To turn authoring off, run `docker compose up -d` without the override; the page and its API then answer 404.
 
+## Team history
+
+The hub's "Solved N days running", the streak line on each game's end panel and `/history.html` come from a SQLite database, `scrumjam.db` in `DATA_DIR`. `compose.yaml` sets `DATA_DIR=/data` on the named volume `scrumjam-data`, so the history survives rebuilds, updates and rollbacks; `docker compose down -v` deletes it. Without `DATA_DIR` (as in `go run`), history is off and the pages hide it.
+
+The first finished play of each puzzle is kept. Only plays on the puzzle's own day count toward streaks; past puzzles from the archive are listed but marked.
+
+Back up or fix by hand with the app stopped (the image has no shell, so use a throwaway container):
+
+```bash
+docker compose stop scrumjam
+docker run --rm -v scrumjam_scrumjam-data:/data -v "$PWD":/backup alpine cp /data/scrumjam.db /backup/scrumjam-$(date +%F).db
+docker compose start scrumjam
+```
+
+To change a row, open the copy with `sqlite3`, then copy it back the same way (owned by 65532) before starting.
+
 ## Status and logs
 
 ```bash

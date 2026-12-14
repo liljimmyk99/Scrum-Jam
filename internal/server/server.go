@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/liljimmyk99/Scrum-Jam/internal/config"
+	"github.com/liljimmyk99/Scrum-Jam/internal/history"
 	"github.com/liljimmyk99/Scrum-Jam/internal/puzzles"
 	"github.com/liljimmyk99/Scrum-Jam/internal/ratelimit"
 	"github.com/liljimmyk99/Scrum-Jam/web"
@@ -24,10 +25,16 @@ type Server struct {
 	limiter *ratelimit.Limiter
 	// authorLimiter limits the author APIs; nil while authoring is off.
 	authorLimiter *ratelimit.Limiter
+	// history stores team results; nil while history is off (no DATA_DIR).
+	history *history.Store
+	// resultLimiter limits recording results; nil while history is off.
+	resultLimiter *ratelimit.Limiter
 
-	puzzleFS      fs.FS
-	ratePerMinute int
-	rateBurst     int
+	puzzleFS        fs.FS
+	ratePerMinute   int
+	rateBurst       int
+	resultPerMinute int
+	resultBurst     int
 
 	roomState
 }
@@ -54,7 +61,7 @@ func WithRateLimit(perMinute, burst int) Option {
 // New returns a Server serving the embedded site and, if WithPuzzles is given,
 // the game APIs.
 func New(cfg config.Config, opts ...Option) *Server {
-	s := &Server{cfg: cfg, site: web.Files, now: time.Now, ratePerMinute: 60, rateBurst: 20}
+	s := &Server{cfg: cfg, site: web.Files, now: time.Now, ratePerMinute: 60, rateBurst: 20, resultPerMinute: 12, resultBurst: 6}
 	s.roomState = defaultRoomState()
 	for _, o := range opts {
 		o(s)
@@ -77,6 +84,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/api/today", s.handleToday)
 	s.registerGuessTheWord(mux)
 	s.registerGames(mux)
+	s.registerHistory(mux)
 	s.registerRooms(mux)
 	s.registerAuthor(mux)
 	// Any other API path answers in JSON, not with the not-found page.

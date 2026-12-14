@@ -120,6 +120,7 @@ function run() {
       share: shareText(TITLE, score(guesses, reply), shareSquares(reply.results)),
       detail: el("p", "gte-answer", `The equation was ${display(reply.answer)}`),
       focus,
+      result: { solved: reply.status === "won", score: guesses.length },
     });
   }
 

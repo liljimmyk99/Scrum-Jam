@@ -15,6 +15,7 @@ import (
 	_ "time/tzdata" // TZ works on hosts without a zone database
 
 	"github.com/liljimmyk99/Scrum-Jam/internal/config"
+	"github.com/liljimmyk99/Scrum-Jam/internal/history"
 	"github.com/liljimmyk99/Scrum-Jam/internal/server"
 	puzzlefiles "github.com/liljimmyk99/Scrum-Jam/puzzles"
 )
@@ -38,7 +39,21 @@ func main() {
 	if cfg.PuzzlesDir != "" {
 		puzzleFS = os.DirFS(cfg.PuzzlesDir)
 	}
-	srv := server.New(cfg, server.WithPuzzles(puzzleFS), server.WithLogger(log))
+	opts := []server.Option{server.WithPuzzles(puzzleFS), server.WithLogger(log)}
+	if cfg.DataDir != "" {
+		// History is off without DATA_DIR; with it, a database that will not
+		// open is fatal rather than silently dropping results.
+		openCtx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		store, err := history.Open(openCtx, cfg.DataDir)
+		cancel()
+		if err != nil {
+			log.Error("config", "errType", "history_open_failed")
+			os.Exit(1)
+		}
+		defer store.Close()
+		opts = append(opts, server.WithHistory(store))
+	}
+	srv := server.New(cfg, opts...)
 	httpSrv := &http.Server{
 		Addr:              net.JoinHostPort(cfg.Host, cfg.Port),
 		Handler:           srv.Handler(),
@@ -64,7 +79,7 @@ func main() {
 		}
 	}()
 
-	log.Info("listening", "host", cfg.Host, "port", cfg.Port, "tz", cfg.Location.String(), "trustCloudflare", cfg.TrustCloudflare, "authoring", cfg.AuthorToken != "")
+	log.Info("listening", "host", cfg.Host, "port", cfg.Port, "tz", cfg.Location.String(), "trustCloudflare", cfg.TrustCloudflare, "authoring", cfg.AuthorToken != "", "history", cfg.DataDir != "")
 	if err := httpSrv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		log.Error("serve", "errType", "listen")
 		os.Exit(1)

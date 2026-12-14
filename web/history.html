@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Team history · Scrum Jam</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;600;700&amp;family=Geist+Mono:wght@400;700&amp;display=swap"
+    />
+    <link rel="stylesheet" href="/css/theme.css" />
+    <link rel="stylesheet" href="/css/game.css" />
+    <link rel="stylesheet" href="/css/chrome.css" />
+    <link rel="stylesheet" href="/css/history.css" />
+    <script type="module" src="/js/history.js"></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="site-wrap site-bar">
+        <div class="row">
+          <a class="site-link" href="/">&larr; All games</a>
+          <h1 class="history-title">Team history</h1>
+        </div>
+      </div>
+    </header>
+
+    <main class="site-wrap history-page">
+      <p class="history-streak" id="history-streak" hidden></p>
+      <p class="text-muted history-lead">
+        How the team did on each day's puzzles. The first finished play of a puzzle is the one kept. Only puzzles played
+        on their own day count toward the streak; past puzzles played later are marked.
+      </p>
+      <p id="history-status" role="status">Loading history…</p>
+      <noscript><p>Scrum Jam needs JavaScript.</p></noscript>
+      <ol class="history-days" id="history-days"></ol>
+    </main>
+  </body>
+</html>

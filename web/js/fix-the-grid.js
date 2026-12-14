@@ -145,6 +145,7 @@ function run() {
       share: shareText(TITLE, shareSummary(reply), shareSquares(reply.marks)),
       detail: reply.status === "lost" ? solution() : null,
       focus,
+      result: { solved: reply.status === "won", score: reply.swapsLeft },
     });
   }
 

@@ -1,7 +1,8 @@
 // The landing page: wires the DOM to hub-logic.js.
 import { getStorage, loadGame } from "./gtw-storage.js";
 import { browseText, cards, countText, exampleResult, heroLabel, heroRows } from "./hub-logic.js";
-import { fetchToday } from "./shared/api.js";
+import { hubStreakText } from "./history-logic.js";
+import { fetchHistory, fetchToday } from "./shared/api.js";
 import { loadCatalog } from "./shared/catalog.js";
 import { createModeToggle } from "./shared/mode-toggle.js";
 
@@ -39,6 +40,21 @@ async function showProgress() {
   } catch {
     // the empty board still links to the game
   }
+}
+
+/* ---------- team streak ---------- */
+
+// History is off unless the server has DATA_DIR; then both stay hidden.
+async function showStreak() {
+  let text = null;
+  try {
+    text = hubStreakText(await fetchHistory());
+  } catch {
+    // hidden
+  }
+  $("team-streak").textContent = text || "";
+  $("team-streak").hidden = text === null;
+  $("history-link").hidden = text === null;
 }
 
 /* ---------- game list ---------- */
@@ -100,6 +116,10 @@ renderBoard(null);
 showProgress();
 // Coming back with the Back button may restore an old board.
 window.addEventListener("pageshow", (event) => {
-  if (event.persisted) showProgress();
+  if (event.persisted) {
+    showProgress();
+    showStreak();
+  }
 });
+showStreak();
 showGames();

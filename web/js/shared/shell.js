@@ -5,6 +5,7 @@
 import { ARCHIVE_MESSAGES, datedShare, pickDate, tagText } from "../archive-logic.js";
 import { ApiError, fetchPuzzle, fetchToday, postMove } from "./api.js";
 import { errorMessage } from "./format.js";
+import { recordResult } from "./record.js";
 import { getStorage, loadState, saveState } from "./storage.js";
 import { button, el, keepFocus, wireCopy, wireHelp, wireTimer } from "./widgets.js";
 
@@ -13,10 +14,13 @@ import { button, el, keepFocus, wireCopy, wireHelp, wireTimer } from "./widgets.
  *  - area: the element the game draws in
  *  - timer: {start(), stop()}
  *  - showError(message), announce(message) (screen readers), clear with ""
- *  - setDay({date, archive}): the tag and the copied result say which day
- *  - showEnding({headline, share, detail, focus}): `share` is the Copy result
- *    text, `detail` an optional element (the revealed answer), `focus` moves
- *    focus to the headline (pass false when restoring a finished game)
+ *  - setDay({date, archive, slug}): the tag and the copied result say which
+ *    day; slug (set by startDaily) is where showEnding records the result
+ *  - showEnding({headline, share, detail, focus, result}): `share` is the Copy
+ *    result text, `detail` an optional element (the revealed answer), `focus`
+ *    moves focus to the headline (pass false when restoring a finished game),
+ *    `result` the {solved, score} sent to the team history (see
+ *    history-logic.js SCORE_UNITS for what score means per game)
  */
 export function createShell({ title, help, wide = false }) {
   const main = document.getElementById("game");
@@ -67,6 +71,8 @@ export function createShell({ title, help, wide = false }) {
   const headline = el("h2");
   headline.tabIndex = -1;
   const detail = el("div");
+  const streak = el("p", "game-streak");
+  streak.hidden = true;
   const copyRow = el("div", "row");
   const copy = button("Copy result", "btn btn-primary");
   const copied = el("span", "game-copied");
@@ -82,7 +88,7 @@ export function createShell({ title, help, wide = false }) {
   const past = el("a", "btn", "Past puzzles");
   past.href = "/archive.html";
   nextRow.append(another, spin, past);
-  ending.append(headline, detail, copyRow, shareEl, nextRow);
+  ending.append(headline, detail, streak, copyRow, shareEl, nextRow);
 
   main.append(header, helpPanel, error, status, area, ending);
 
@@ -90,6 +96,7 @@ export function createShell({ title, help, wide = false }) {
   const timer = wireTimer(timerToggle, timerLabel, timerDisplay);
   let share = "";
   let day = { date: null, archive: false };
+  let slug = null;
   wireCopy(copy, copied, shareEl, () => share);
 
   return {
@@ -102,11 +109,14 @@ export function createShell({ title, help, wide = false }) {
       status.textContent = message;
     },
     setDay(value) {
-      day = value;
+      ({ slug = null, ...day } = value);
       tag.textContent = tagText(day);
     },
-    showEnding({ headline: text, share: result, detail: node = null, focus = true }) {
+    showEnding({ headline: text, share: result, detail: node = null, focus = true, result: outcome = null }) {
       share = datedShare(result, day);
+      // Sent again when a finished game is restored: the server keeps the
+      // first, and a send that failed earlier gets another try.
+      if (outcome && slug) recordResult(slug, day.date, outcome, streak);
       headline.textContent = text;
       detail.textContent = "";
       if (node) detail.appendChild(node);
@@ -135,7 +145,7 @@ export async function startDaily({ slug, shell, validate, messages = {} }) {
     const day = pickDate(window.location.search, await fetchToday());
     if (day.error || day.archive) all = { ...ARCHIVE_MESSAGES, ...messages };
     if (day.error) throw new ApiError(day.error);
-    shell.setDay(day);
+    shell.setDay({ ...day, slug });
     date = day.date;
     puzzle = await fetchPuzzle(slug, date);
   } catch (err) {

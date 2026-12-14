@@ -6,15 +6,16 @@ Read this first. It is the source of truth for scope and rules; if a task confli
 
 Scrum Jam is a set of short daily team games (word, logic and room games) played on a shared screen during a team call. One daily puzzle per game, the same for everyone.
 
-Built from the shared template (`Docker-App-Template`) for its repo hygiene: CI, security hardening, docs and agent rules. Its stack choices are deliberately **not** used: this app is one Go binary with an embedded plain HTML/CSS/JS front end, run on a 2012 Mac mini with Ubuntu Server (amd64) from M2, so there is no React, OpenAPI codegen or SQLite; Docker is used only for deployment (from M2).
+Built from the shared template (`Docker-App-Template`) for its repo hygiene: CI, security hardening, docs and agent rules. Its stack choices are deliberately **not** used: this app is one Go binary with an embedded plain HTML/CSS/JS front end, run on a 2012 Mac mini with Ubuntu Server (amd64) from M2, so there is no React or OpenAPI codegen (SQLite came later, for team history only, via a pure Go driver); Docker is used only for deployment (from M2).
 
 ## 2. Layout
 
 ```
 cmd/scrumjam/        main.go: wiring only
-internal/config/     HOST, PORT, TZ, PUZZLES_DIR, TRUST_CLOUDFLARE, TRUSTED_PROXY, ROOMS_DEMO, AUTHOR_TOKEN
+internal/config/     HOST, PORT, TZ, PUZZLES_DIR, TRUST_CLOUDFLARE, TRUSTED_PROXY, ROOMS_DEMO, AUTHOR_TOKEN, DATA_DIR
 internal/server/     the HTTP handler (static files + game APIs)
 internal/puzzles/    daily puzzle file loader
+internal/history/    team results and streaks in SQLite (DATA_DIR/scrumjam.db; schema migrations run on start)
 internal/rooms/      in-memory multiplayer rooms (no networking); doc.go is the wire protocol and the room game interface; demo/ is a test game
 internal/games/      Game interface and registry; all/ imports every game, worksafe/ is the word denylist; room games (rooms.Game) live here too, with their content
 internal/games/<g>/  per-game rules (scoring etc.)
@@ -30,6 +31,9 @@ web/                 embedded front end: *.html, css/, js/ (ES modules; shared/ 
                      The list comes from the API (Title and Blurb), so a new game needs no hub edit
                      authoring: author.html, js/author.js, js/author-logic.js, css/author.css (served only with AUTHOR_TOKEN;
                      the APIs are internal/server/author.go)
+                     history: history.html, js/history.js, history-logic.js (score units, streak text), css/history.css;
+                     js/shared/record.js sends a finished game's result (shell.showEnding({result}));
+                     APIs: GET /api/history, POST /api/{game}/{date}/result (internal/server/history.go)
                      rooms: room.html (also served at /r/{code}), js/room.js, room-logic.js, room-socket.js, room-views/ (one per screen),
                      rooms/<slug>.js (one renderer per room game; the contract is in js/room-views/round.js),
                      rooms/common.js (shared by them), css/rooms/<slug>.css (loaded by the renderer)
@@ -39,7 +43,7 @@ docs/                security notes, deploy runbook
 
 ## 3. Stack
 
-Go standard library `net/http` (no framework), plus `github.com/coder/websocket` for the room sockets (the only dependency; ask before adding another); static files from `embed.FS`; vanilla JS modules, no build step. `HOST` (default empty: all interfaces), `PORT` (default 8080) and `TZ` (default America/New_York, decides "today's puzzle"). `PUZZLES_DIR` reads puzzles from disk instead of the embedded copy. `ROOMS_DEMO=1` offers the tap-the-button test room game (not set in `compose.yaml`). `AUTHOR_TOKEN` (24+ printable ASCII, needs `PUZZLES_DIR`) turns on the puzzle authoring page and its token-protected APIs, which write puzzle files into `PUZZLES_DIR`; unset, they 404. Rooms live in memory only; a restart drops them. `TRUST_CLOUDFLARE=1` (set in `compose.yaml`) takes the rate-limit client IP from `CF-Connecting-IP` for connections from `TRUSTED_PROXY` (unset: loopback).
+Go standard library `net/http` (no framework), plus `github.com/coder/websocket` for the room sockets and `modernc.org/sqlite` (pure Go, builds with `CGO_ENABLED=0`) for team history; these are the only approved dependencies, ask before adding another; static files from `embed.FS`; vanilla JS modules, no build step. `HOST` (default empty: all interfaces), `PORT` (default 8080) and `TZ` (default America/New_York, decides "today's puzzle"). `PUZZLES_DIR` reads puzzles from disk instead of the embedded copy. `DATA_DIR` (set to `/data`, a named volume, in `compose.yaml`) turns on team history and streaks in `DATA_DIR/scrumjam.db`; unset, they are off and the UI hides them. `ROOMS_DEMO=1` offers the tap-the-button test room game (not set in `compose.yaml`). `AUTHOR_TOKEN` (24+ printable ASCII, needs `PUZZLES_DIR`) turns on the puzzle authoring page and its token-protected APIs, which write puzzle files into `PUZZLES_DIR`; unset, they 404. Rooms live in memory only; a restart drops them. `TRUST_CLOUDFLARE=1` (set in `compose.yaml`) takes the rate-limit client IP from `CF-Connecting-IP` for connections from `TRUSTED_PROXY` (unset: loopback).
 
 Deployment (M2): Docker Compose on the Ubuntu Mac mini (`Dockerfile`: one static binary in an empty image), exposed through the Cloudflare Tunnel already running on that server.
 
@@ -53,6 +57,7 @@ Deployment (M2): Docker Compose on the Ubuntu Mac mini (`Dockerfile`: one static
 - Never build file paths from raw request input; validate dates.
 - The puzzle answer never reaches the browser until the game ends.
 - Never log user content; log event types and ids only.
+- SQL uses parameterized queries only. The history database stores game slug, date, solved and one number per result; never names or other user content. Schema changes are new entries in the migration list, never edits to old ones.
 - A change that adds, removes or weakens a security measure updates `docs/security.md` in the same change.
 - Work is delivered as a stack of PRs, one per issue, each based on the previous one; the first targets `master`.
 

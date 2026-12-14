@@ -43,3 +43,17 @@ export function postMove(game, date, move) {
     body: JSON.stringify(move),
   });
 }
+
+/** Record how a daily game ended ({solved, score}); the reply has the streaks. */
+export function postResult(game, date, result) {
+  return request(`/api/${game}/${encodeURIComponent(date)}/result`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(result),
+  });
+}
+
+/** Team history: {enabled, today?, streaks?, results?}. */
+export function fetchHistory() {
+  return request("/api/history");
+}
