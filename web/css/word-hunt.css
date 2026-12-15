@@ -21,7 +21,7 @@
   border: var(--border-width) solid var(--color-blue);
   border-radius: var(--radius-md);
   font-size: var(--text-xl);
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.12em;
   overflow-wrap: anywhere;
 }

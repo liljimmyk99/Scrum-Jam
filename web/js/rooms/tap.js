@@ -5,7 +5,7 @@ import { button, el } from "../shared/widgets.js";
 export const messages = { already_tapped: "You already tapped." };
 
 export function mount(container, { move, announce }) {
-  const tap = button("Tap!", "btn btn-accent room-tap");
+  const tap = button("Tap", "btn btn-accent room-tap");
   const status = el("p", "room-note");
   container.append(tap, status);
   let canTap = false;

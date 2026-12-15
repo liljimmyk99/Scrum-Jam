@@ -3,7 +3,7 @@
 import { cards } from "./hub-logic.js";
 import { loadCatalog } from "./shared/catalog.js";
 import { createModeToggle } from "./shared/mode-toggle.js";
-import { WHEEL, pickIndex, sliceLabel, slicePath, targetRotation, wheelLabel } from "./wheel-logic.js";
+import { WHEEL, pickIndex, sliceColor, sliceLabel, slicePath, targetRotation, wheelLabel } from "./wheel-logic.js";
 
 const $ = (id) => document.getElementById(id);
 const SPIN_MS = 4100; // a little over the CSS transition
@@ -74,7 +74,7 @@ function setBusy(busy) {
 function show(mode) {
   history.replaceState(null, "", mode === "room" ? "#room" : location.pathname);
   const list = catalog?.[mode];
-  games = cards(list || [], mode);
+  games = cards(list || [], mode).map((game, i) => ({ ...game, color: sliceColor(i) }));
   let message = "";
   if (!catalog) message = MESSAGES.loading;
   else if (!list) message = MESSAGES.failed;

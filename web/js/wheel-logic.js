@@ -12,6 +12,11 @@ const CHAR_WIDTH = 0.56; // average glyph width per unit of font size
 const MAX_FONT = 16;
 const MIN_FONT = 11;
 
+const COLORS = ["blue", "green", "orange", "purple"];
+
+/** Slice fill at `index`; neighbors differ so the slices read apart. */
+export const sliceColor = (index) => COLORS[index % COLORS.length];
+
 const round = (value) => Math.round(value * 100) / 100;
 
 function point(angle, radius) {

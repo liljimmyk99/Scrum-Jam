@@ -1,6 +1,6 @@
 // The landing page: wires the DOM to hub-logic.js.
 import { getStorage, loadGame } from "./gtw-storage.js";
-import { browseText, cards, countText, exampleResult, heroLabel, heroRows } from "./hub-logic.js";
+import { browseText, cards, countText, exampleResult, heroLabel, heroRows, isSample } from "./hub-logic.js";
 import { hubStreakText } from "./history-logic.js";
 import { fetchHistory, fetchToday } from "./shared/api.js";
 import { loadCatalog } from "./shared/catalog.js";
@@ -31,6 +31,7 @@ function renderBoard(game) {
     board.appendChild(rowEl);
   }
   board.setAttribute("aria-label", heroLabel(game));
+  $("hero-note").textContent = isSample(game) ? "Example round" : "Today's puzzle";
 }
 
 // Only what this browser already saved; before that (or on failure) it is empty.
@@ -63,13 +64,10 @@ let catalog = null;
 const grid = $("game-grid");
 const toggle = createModeToggle($("mode-toggle"), renderGames);
 
-function card({ name, blurb, tag, color, href, playLabel }) {
+function card({ name, blurb, tag, href, playLabel }) {
   const item = el("li", "card hub-card");
 
-  const title = el("div", "hub-card-title");
-  const dot = el("span", `hub-dot hub-dot-${color}`);
-  dot.setAttribute("aria-hidden", "true");
-  title.append(dot, el("h3", "", name));
+  const title = el("h3", "hub-card-title", name);
 
   const foot = el("div", "hub-card-foot");
   const play = el("a", "hub-play", "Play →");

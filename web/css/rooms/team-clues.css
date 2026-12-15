@@ -112,7 +112,7 @@
 .clues-tile-word {
   max-width: 100%;
   font-size: clamp(0.55rem, 2.4vw, var(--text-base));
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .clues-tile-label,

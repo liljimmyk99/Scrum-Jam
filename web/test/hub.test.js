@@ -2,12 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   browseText,
-  cardColor,
   cards,
   countText,
   exampleResult,
   heroLabel,
   heroRows,
+  isSample,
   tabLabel,
 } from "../js/hub-logic.js";
 
@@ -17,10 +17,6 @@ const game = {
   status: "playing",
 };
 
-test("card colors cycle", () => {
-  assert.deepEqual([0, 1, 2, 3, 4, 5].map(cardColor), ["blue", "green", "orange", "purple", "blue", "green"]);
-});
-
 test("cards link by mode and carry the tag", () => {
   const list = [{ slug: "word-hunt", title: "Word Hunt", blurb: "Find words." }];
   assert.deepEqual(cards(list, "solo"), [
@@ -28,7 +24,6 @@ test("cards link by mode and carry the tag", () => {
       name: "Word Hunt",
       blurb: "Find words.",
       tag: "Shared screen",
-      color: "blue",
       href: "/word-hunt.html",
       playLabel: "Play Word Hunt",
     },
@@ -48,17 +43,23 @@ test("counts, with unknown and zero", () => {
   assert.equal(browseText({ solo: 10, room: null }), "Browse all games");
 });
 
-test("hero rows: empty board, then saved guesses", () => {
-  const empty = heroRows(null);
-  assert.equal(empty.length, 6);
-  assert.ok(empty.every((r) => r.length === 5 && r.every((t) => t.letter === "" && t.state === null)));
+test("hero rows: the sample before any guess, then saved guesses", () => {
+  for (const none of [null, { rows: [], status: "playing" }]) {
+    assert.ok(isSample(none));
+    const sample = heroRows(none);
+    assert.equal(sample.length, 6);
+    assert.equal(sample[2].map((t) => t.letter).join(""), "GHOST");
+    assert.ok(sample[2].every((t) => t.state === "correct"));
+    assert.deepEqual(sample[3][0], { letter: "", state: null });
+  }
+  assert.ok(!isSample(game));
   const rows = heroRows(game);
   assert.deepEqual(rows[0][3], { letter: "R", state: "present" });
   assert.deepEqual(rows[1][0], { letter: "", state: null });
 });
 
 test("hero label says only what is saved", () => {
-  assert.match(heroLabel(null), /no guesses yet/);
+  assert.match(heroLabel(null), /^Example round, solved in 3 of 6/);
   assert.match(heroLabel(game), /1 of 6 guesses made\. Guess 1: S absent/);
   assert.match(heroLabel({ ...game, status: "won" }), /Solved in 1 of 6/);
 });
