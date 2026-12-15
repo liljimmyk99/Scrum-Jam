@@ -67,7 +67,7 @@
 
 .dial-marker text {
   fill: var(--color-on-accent);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .dial-color-0 rect {

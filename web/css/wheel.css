@@ -93,7 +93,7 @@
   background: var(--color-text);
   color: var(--color-on-accent);
   font-size: var(--text-lg);
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
   touch-action: manipulation;
 }

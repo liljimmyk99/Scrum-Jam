@@ -4,30 +4,30 @@
   color-scheme: dark;
 
   /* Surfaces */
-  --color-bg: #0b1220;
-  --color-card: #0e1627;
-  --color-tile: #162033;
-  --color-border: #1e2a44;
-  --color-border-strong: #2a3857;
-  --color-chip: #131d33; /* tags and segmented controls */
+  --color-bg: #111214;
+  --color-card: #17181b;
+  --color-tile: #1f2124;
+  --color-border: #26282c;
+  --color-border-strong: #35383d;
+  --color-chip: #1b1c1f; /* tags and segmented controls */
 
   /* Text */
-  --color-text: #e8edf5;
-  --color-muted: #a9b6cc;
-  --color-on-accent: #0b1220; /* dark text on colored backgrounds (contrast) */
+  --color-text: #ececee;
+  --color-muted: #a4a7ae;
+  --color-on-accent: #111214; /* dark text on colored backgrounds (contrast) */
 
   /* Accents */
   --color-blue: #3b82f6;
   --color-green: #4cbb17; /* kelly green */
   --color-orange: #ff8a1f;
   --color-purple: #a855f7;
-  --color-absent: #3a4660; /* "not in word" */
+  --color-absent: #3b3e44; /* "not in word" */
 
   /* Game states */
-  --color-highlight: #12233f; /* ready or selected, with a blue border */
-  --color-active: #1b2b4b; /* the line being worked on */
-  --color-outline: #5b6b8c; /* empty or pending markers */
-  --color-block: #060a12; /* crossword black squares */
+  --color-highlight: #172033; /* ready or selected, with a blue border */
+  --color-active: #232a36; /* the line being worked on */
+  --color-outline: #6c7078; /* empty or pending markers */
+  --color-block: #08090a; /* crossword black squares */
 
   /* Spacing scale */
   --space-1: 0.25rem;
@@ -110,7 +110,7 @@ h1,
 h2,
 h3 {
   line-height: var(--leading-tight);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 h1 {
@@ -186,7 +186,7 @@ main {
   border-radius: var(--radius-md);
   color: var(--color-text);
   font-family: var(--font-mono);
-  font-weight: 700;
+  font-weight: 600;
   text-transform: uppercase;
 }
 
@@ -221,7 +221,7 @@ main {
   border: var(--border-width) solid var(--color-border-strong);
   border-radius: var(--radius-md);
   color: var(--color-text);
-  font-weight: 600;
+  font-weight: 500;
   text-decoration: none;
   cursor: pointer;
   touch-action: manipulation;

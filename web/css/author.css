@@ -76,7 +76,7 @@
   background: var(--color-tile);
   color: var(--color-text);
   font-family: var(--font-mono);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 button.author-day {

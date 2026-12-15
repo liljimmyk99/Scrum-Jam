@@ -39,7 +39,7 @@
   min-height: var(--touch-min);
   color: var(--color-text);
   font-size: var(--text-lg);
-  font-weight: 700;
+  font-weight: 600;
   text-decoration: none;
 }
 
@@ -50,21 +50,18 @@
   gap: var(--focus-width);
 }
 
+/* Four guess tiles in the game colors; the fourth stays green. */
 .brand-mark > span {
   border-radius: var(--focus-width);
-  background: var(--color-blue);
-}
-
-.brand-mark > :nth-child(2) {
   background: var(--color-green);
 }
 
-.brand-mark > :nth-child(3) {
+.brand-mark > :nth-child(2) {
   background: var(--color-orange);
 }
 
-.brand-mark > :nth-child(4) {
-  background: var(--color-purple);
+.brand-mark > :nth-child(3) {
+  background: var(--color-absent);
 }
 
 .site-nav {
@@ -83,7 +80,7 @@
   padding: 0 var(--space-2);
   color: var(--color-muted);
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: 500;
   text-decoration: none;
 }
 
@@ -108,7 +105,7 @@
   background: transparent;
   color: var(--color-muted);
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
   touch-action: manipulation;
 }

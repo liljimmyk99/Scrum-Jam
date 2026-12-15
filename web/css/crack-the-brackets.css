@@ -30,12 +30,12 @@
 .crack-answer {
   background: var(--color-green);
   color: var(--color-on-accent);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .crack-revealed {
   border: var(--border-width) dashed var(--color-muted);
-  font-weight: 700;
+  font-weight: 600;
   text-decoration: underline;
 }
 

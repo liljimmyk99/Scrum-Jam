@@ -39,12 +39,8 @@
 }
 
 .game-tag {
-  padding: var(--space-1) var(--space-3);
-  border: var(--border-width) solid var(--color-purple);
-  border-radius: var(--radius-pill);
-  color: var(--color-purple);
+  color: var(--color-muted);
   font-size: var(--text-sm);
-  font-weight: 600;
 }
 
 .game-timer {

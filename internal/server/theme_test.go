@@ -17,8 +17,8 @@ func TestThemeServesPalette(t *testing.T) {
 	}
 	css := strings.ToLower(rec.Body.String())
 	for _, hex := range []string{
-		"#0b1220", "#0e1627", "#162033", "#1e2a44", "#2a3857",
-		"#e8edf5", "#a9b6cc", "#3b82f6", "#4cbb17", "#ff8a1f", "#a855f7", "#3a4660",
+		"#111214", "#17181b", "#1f2124", "#26282c", "#35383d",
+		"#ececee", "#a4a7ae", "#3b82f6", "#4cbb17", "#ff8a1f", "#a855f7", "#3b3e44",
 	} {
 		if !strings.Contains(css, hex) {
 			t.Errorf("theme.css missing %s", hex)

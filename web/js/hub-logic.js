@@ -8,13 +8,6 @@ export const MODES = [
   { id: "room", label: "In a room", tag: "Room link" },
 ];
 
-const COLORS = ["blue", "green", "orange", "purple"];
-
-/** Card accent for the card at `index` within its tab. */
-export function cardColor(index) {
-  return COLORS[index % COLORS.length];
-}
-
 /** "Solve together · 10"; just the label while the count is unknown (null). */
 export function tabLabel(modeId, count) {
   const { label } = MODES.find((m) => m.id === modeId);
@@ -37,26 +30,38 @@ export function browseText(counts) {
 /** What each game card shows, for one tab's list from the API. */
 export function cards(games, modeId) {
   const { tag } = MODES.find((m) => m.id === modeId);
-  return games.map((game, index) => {
+  return games.map((game) => {
     const slug = encodeURIComponent(game.slug);
     return {
       name: game.title,
       blurb: game.blurb || "",
       tag,
-      color: cardColor(index),
       href: modeId === "room" ? `/room.html?game=${slug}` : `/${slug}.html`,
       playLabel: `Play ${game.title}`,
     };
   });
 }
 
+const sampleRow = (guess, marks) => ({ guess, result: [...marks].map((k) => STATES[k]) });
+const STATES = { a: "absent", p: "present", c: "correct" };
+
+/** A made-up round for the hero before today's game has a guess; never a real answer. */
+export const SAMPLE = {
+  rows: [sampleRow("CRANE", "aaaaa"), sampleRow("MOIST", "apacc"), sampleRow("GHOST", "ccccc")],
+  status: "won",
+};
+
+/** True when the hero shows SAMPLE instead of today's saved game. */
+export const isSample = (game) => !game?.rows.length;
+
 /**
  * The hero board: MAX_ATTEMPTS rows of WORD_LENGTH {letter, state} from a
- * saved Guess the Word game (null before playing).
+ * saved Guess the Word game, or SAMPLE before the first guess.
  */
 export function heroRows(game) {
+  const shown = isSample(game) ? SAMPLE : game;
   return Array.from({ length: MAX_ATTEMPTS }, (_, r) => {
-    const row = game?.rows[r];
+    const row = shown.rows[r];
     return Array.from({ length: WORD_LENGTH }, (_, c) => ({
       letter: row ? row.guess[c] : "",
       state: row ? row.result[c] : null,
@@ -67,7 +72,7 @@ export function heroRows(game) {
 /** Accessible name of the hero board link; says only what is saved. */
 export function heroLabel(game) {
   const start = "Today's Guess the Word.";
-  if (!game || game.rows.length === 0) return `${start} Empty board, no guesses yet. Open the game.`;
+  if (isSample(game)) return `Example round, solved in ${SAMPLE.rows.length} of ${MAX_ATTEMPTS}. Open today's Guess the Word.`;
   let state = `${game.rows.length} of ${MAX_ATTEMPTS} guesses made.`;
   if (game.status === "won") state = `Solved in ${game.rows.length} of ${MAX_ATTEMPTS}.`;
   if (game.status === "lost") state = "Not solved.";
@@ -78,6 +83,5 @@ export function heroLabel(game) {
 /** The made-up result shown under "How a round goes", in the real share format. */
 export function exampleResult() {
   const marks = ["aaapa", "apaac", "acccc", "ccccc"];
-  const states = { a: "absent", p: "present", c: "correct" };
-  return shareText({ status: "won", rows: marks.map((m) => ({ result: [...m].map((k) => states[k]) })) });
+  return shareText({ status: "won", rows: marks.map((m) => ({ result: [...m].map((k) => STATES[k]) })) });
 }

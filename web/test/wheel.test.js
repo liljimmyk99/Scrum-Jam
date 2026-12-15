@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   WHEEL,
   pickIndex,
+  sliceColor,
   sliceCenter,
   sliceLabel,
   slicePath,
@@ -54,4 +55,8 @@ test("wheel label lists the games", () => {
   assert.equal(wheelLabel(["Word Hunt"]), "A wheel with 1 game: Word Hunt");
   assert.equal(wheelLabel(["A", "B"]), "A wheel with 2 games: A, B");
   assert.equal(WHEEL.center * 2, WHEEL.size);
+});
+
+test("slice colors cycle", () => {
+  assert.deepEqual([0, 1, 2, 3, 4, 5].map(sliceColor), ["blue", "green", "orange", "purple", "blue", "green"]);
 });
