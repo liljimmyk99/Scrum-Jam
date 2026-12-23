@@ -42,7 +42,7 @@ web/                 embedded front end: *.html, css/, js/ (ES modules; shared/ 
                      rooms/daily-boards.js and daily-logic.js (boards and host choices shared by race and vote; css/rooms/daily.css),
                      rooms/common.js (shared by them), css/rooms/<slug>.css (loaded by the renderer)
 web/test/            node --test unit tests for the pure JS modules (not embedded)
-docs/                security notes, deploy runbook
+docs/                development guide, security notes, deploy runbook; images/ holds the README screenshots
 ```
 
 ## 3. Stack
